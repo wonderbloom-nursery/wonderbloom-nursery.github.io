@@ -992,3 +992,19 @@ html[data-theme="dark"] .attrow2.done{background:#241a1d}
 .attbtn.revert{background:#fff;border-color:#eda3a3;color:#b23b3b}
 html[data-theme="dark"] .attbtn.present{background:#1c3a2a;border-color:#3d6b53;color:#bfe9d2}
 html[data-theme="dark"] .attbtn.revert{background:#2a1a1c;border-color:#6b3d42;color:#f0b3b3}
+
+
+/* ================= v177 · phone menu: the side drawer works below 900px ================= */
+#sideToggle{display:none}
+@media (max-width:899px){
+  #sideToggle{display:inline-flex;align-items:center;justify-content:center;font-size:17px;line-height:1;padding:6px 10px}
+  #wbSide{
+    display:none;position:fixed;top:0;bottom:0;inset-inline-start:0;inset-inline-end:auto;width:268px;max-width:82vw;z-index:120;
+    background:#fff;border-inline-end:1px solid var(--line);box-shadow:0 0 30px rgba(76,52,38,.18);
+    padding:16px 14px 14px;flex-direction:column;gap:14px;overflow:auto;
+  }
+  #wbSide.open{display:flex}
+  #sideBack{position:fixed;inset:0;background:rgba(20,10,8,.38);z-index:115}
+  #wbSide .side-nav button{padding:12px;font-size:14px}
+  html[data-theme="dark"] #wbSide{background:#241a1e}
+}

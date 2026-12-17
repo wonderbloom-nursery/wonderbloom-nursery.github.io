@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v176 · 2026-12-18';
+const WB_BUILD = 'v177 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -682,6 +682,7 @@ function renderApp() {
         </div>
       </div>
       <div class="topright">
+        ${p.role === 'parent' ? '' : `<button type="button" class="ghost small" id="sideToggle" data-nowork aria-label="${L2('القائمة', 'Menu')}">☰</button>`}
         ${p.role === 'employee' ? '' : `<div class="bellwrap"><button type="button" class="ghost small bellbtn" id="bellBtn" data-nowork aria-label="${L2('الإشعارات', 'Notifications')}">🔔<span class="bellN" id="bellN" style="display:none">0</span></button><div class="bellbox" id="bellBox" style="display:none"></div></div>`}
         <button type="button" class="ghost small" data-nowork onclick="logout()">${L2('خروج', 'Sign out')}</button>
       </div>
@@ -698,7 +699,11 @@ function renderApp() {
     renderApp();
   };
   app.querySelectorAll('.appnav button[data-nav]').forEach(b => b.onclick = () => goTab(b.dataset.nav));
-  app.querySelectorAll('#wbSide button[data-side]').forEach(b => b.onclick = () => goTab(b.dataset.side));
+  const closeSide = () => { const sd = document.getElementById('wbSide'); if (sd) sd.classList.remove('open'); const bk = document.getElementById('sideBack'); if (bk) bk.remove(); };
+  const openSide = () => { const sd = document.getElementById('wbSide'); if (!sd) return; sd.classList.add('open'); if (!document.getElementById('sideBack')) { const bk = document.createElement('div'); bk.id = 'sideBack'; bk.onclick = closeSide; document.body.appendChild(bk); } };
+  const sideToggle = document.getElementById('sideToggle');
+  if (sideToggle) sideToggle.onclick = () => { const sd = document.getElementById('wbSide'); if (sd && sd.classList.contains('open')) closeSide(); else openSide(); };
+  app.querySelectorAll('#wbSide button[data-side]').forEach(b => b.onclick = () => { closeSide(); goTab(b.dataset.side); });
 
   if (!S.greeted) { S.greeted = true; showWelcome(p.full_name); }
   initBell();
