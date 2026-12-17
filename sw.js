@@ -1,8 +1,8 @@
 /* Wonder Bloom service worker — app shell cache + clean update path (v104) */
-const VERSION = 'v176';
+const VERSION = 'v178';
 const SHELL = 'wb-shell-' + VERSION;
 const ASSETS = [
-  '/', '/index.html', '/styles.css?v=176', '/app.js?v=176', '/supabase.js?v=89', '/i18n.js?v=176',
+  '/', '/index.html', '/styles.css?v=178', '/app.js?v=178', '/supabase.js?v=89', '/i18n.js?v=178',
   '/logo.jpg', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'
 ];
 
@@ -33,7 +33,9 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate') {
     e.respondWith((async () => {
       try {
-        const fresh = await fetch(req);
+        // no-store: GitHub Pages caches index.html for 10 minutes, which is how a client
+        // ends up on the previous deploy right after a fix ships
+        const fresh = await fetch(req, { cache: 'no-store' });
         const c = await caches.open(SHELL); c.put('/index.html', fresh.clone());
         return fresh;
       } catch (_) {
