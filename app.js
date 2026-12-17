@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v171 · 2026-12-17';
+const WB_BUILD = 'v172 · 2026-12-17';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -771,21 +771,27 @@ function hydrateAvatars(root) {
 }
 
 function compressImage(file, maxDim, quality) {
-  const max = maxDim || PHOTO_MAX_DIM, q = quality || PHOTO_QUALITY;
+  // every photo is stored as a centred square: the avatar is a circle, so a 3:2 or 2:3 file
+  // would only have its middle shown and the rest thrown away after upload anyway
+  const size = maxDim || PHOTO_MAX_DIM, q = quality || PHOTO_QUALITY;
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
       URL.revokeObjectURL(url);
-      let w = img.naturalWidth, h = img.naturalHeight;
-      const scale = Math.min(1, max / Math.max(w, h));
-      w = Math.max(1, Math.round(w * scale));
-      h = Math.max(1, Math.round(h * scale));
+      const w = img.naturalWidth, h = img.naturalHeight;
+      if (!w || !h) { reject(new Error('bad image')); return; }
+      const short = Math.min(w, h);
+      const scale = size / short;                 // upscales when the short side is under `size`
+      const dw = Math.max(size, Math.round(w * scale));
+      const dh = Math.max(size, Math.round(h * scale));
       const cv = document.createElement('canvas');
-      cv.width = w; cv.height = h;
+      cv.width = size; cv.height = size;
       const ctx = cv.getContext('2d');
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);   // JPEG has no transparency
-      ctx.drawImage(img, 0, 0, w, h);
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size);   // JPEG has no transparency
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, Math.round((size - dw) / 2), Math.round((size - dh) / 2), dw, dh);
       cv.toBlob(b => (b ? resolve(b) : reject(new Error('compress failed'))), 'image/jpeg', q);
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad image')); };
@@ -874,17 +880,10 @@ function trendOf(vals) {
   return '<span class="badge">' + L2('ثابت', 'Steady') + '</span>';
 }
 async function uploadPhoto(file, tag) {
-  let blob = await compressImage(file);
-  let type = 'image/jpeg', ext = 'jpg';
-  // a small flat graphic can come out bigger as JPEG than it went in — keep whichever is smaller
-  const keepable = /^image\/(jpeg|png|webp)$/.test(file.type || '') && file.size > 0;
-  if (keepable && blob.size >= file.size) {
-    blob = file;
-    type = file.type;
-    ext = type === 'image/png' ? 'png' : (type === 'image/webp' ? 'webp' : 'jpg');
-  }
-  const path = `${tag || 'child'}-${Date.now()}.${ext}`;
-  const up = await sb.storage.from('avatars').upload(path, blob, { upsert: false, contentType: type });
+  // always the centred square from compressImage, so every stored photo has the same shape
+  const blob = await compressImage(file);
+  const path = `${tag || 'child'}-${Date.now()}.jpg`;
+  const up = await sb.storage.from('avatars').upload(path, blob, { upsert: false, contentType: 'image/jpeg' });
   if (up.error) throw up.error;
   return path;   // the bare object name; display goes through a signed URL
 }
