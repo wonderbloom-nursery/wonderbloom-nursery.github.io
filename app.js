@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v170 · 2026-12-17';
+const WB_BUILD = 'v171 · 2026-12-17';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -874,9 +874,17 @@ function trendOf(vals) {
   return '<span class="badge">' + L2('ثابت', 'Steady') + '</span>';
 }
 async function uploadPhoto(file, tag) {
-  const blob = await compressImage(file);
-  const path = `${tag || 'child'}-${Date.now()}.jpg`;
-  const up = await sb.storage.from('avatars').upload(path, blob, { upsert: false, contentType: 'image/jpeg' });
+  let blob = await compressImage(file);
+  let type = 'image/jpeg', ext = 'jpg';
+  // a small flat graphic can come out bigger as JPEG than it went in — keep whichever is smaller
+  const keepable = /^image\/(jpeg|png|webp)$/.test(file.type || '') && file.size > 0;
+  if (keepable && blob.size >= file.size) {
+    blob = file;
+    type = file.type;
+    ext = type === 'image/png' ? 'png' : (type === 'image/webp' ? 'webp' : 'jpg');
+  }
+  const path = `${tag || 'child'}-${Date.now()}.${ext}`;
+  const up = await sb.storage.from('avatars').upload(path, blob, { upsert: false, contentType: type });
   if (up.error) throw up.error;
   return path;   // the bare object name; display goes through a signed URL
 }
@@ -1545,7 +1553,13 @@ function childEditView(c) {
     if (gm === 'mother') { row.guardian1_id = null; row.guardian1_name = null; row.guardian1_phone = null; }
     try {
       const file = document.getElementById('cPhoto').files[0];
-      if (file) { row.photo_path = await uploadPhoto(file, c.child_code || 'child'); row.photo_url = null; }
+      let _newPhoto = null;
+      if (file) { _newPhoto = await uploadPhoto(file, c.child_code || 'child'); row.photo_path = _newPhoto; row.photo_url = null; }
+      // delete the replaced photo while the row still points at it: once the row moves on, the
+      // storage read policy hides the old object and it can never be removed again
+      if (_newPhoto && c.photo_path && c.photo_path !== _newPhoto) {
+        try { await sb.storage.from('avatars').remove([c.photo_path]); } catch (e) {}
+      }
       // only send the fields that actually changed, so a second tab cannot wipe the other tab's edits
       const feeVal = row.monthly_fee;
       delete row.monthly_fee;
