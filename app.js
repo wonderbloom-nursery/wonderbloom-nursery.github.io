@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v173 · 2026-12-17';
+const WB_BUILD = 'v174 · 2026-12-17';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -1467,43 +1467,32 @@ function childAddView() {
   document.getElementById('cancelAdd').onclick = () => { S.page = null; S.tab = 'children'; renderApp(); };
   document.getElementById('addChild').onsubmit = async ev => {
     if (S.addBusy) return;
-    const _nidEl = document.getElementById('cNid');
-    if (_nidEl && !/^[0-9]{14}$/.test(String(_nidEl.value || '').trim())) {
-      toast(L2('الرقم القومي للطفل مطلوب ولازم ١٤ رقم بالظبط', "The child's national ID is required and must be exactly 14 digits"));
-      _nidEl.focus();
-      S.addBusy = false;
-      const _abx = document.querySelector('#addChild button[type="submit"]'); if (_abx) { _abx.disabled = false; setBusy(_abx, false); }
-      return;
-    }
-    const _nid = document.getElementById('cNid');
-    const _nidNew = _nid && !_nid.dataset.existing;
-    if (_nidNew && !/^[0-9]{14}$/.test(String(_nid.value || '').trim())) {
-      toast(L2('الرقم القومي للطفل مطلوب ولازم ١٤ رقم بالظبط', "The child's national ID is required and must be exactly 14 digits"));
-      _nid.focus();
-      S.addBusy = false;
-      const _abx = document.querySelector('#addChild button[type="submit"]'); if (_abx) { _abx.disabled = false; setBusy(_abx, false); }
-      return;
-    }
-    const _over = [...document.querySelectorAll('#addChild input[maxlength]')].filter(el => el.value.length > Number(el.maxLength));
-    if (_over.length) { toast(L2('فيه حقول أطول من المسموح — قصّرها الأول', 'Some fields are longer than allowed — shorten them first')); return; }
-    S.addBusy = true;
-    const _ab = document.querySelector('#addChild button[type="submit"]');
-    if (_ab) { _ab.disabled = true; setBusy(_ab, true); }
-    setTimeout(() => { S.addBusy = false; if (_ab) { _ab.disabled = false; setBusy(_ab, false); } }, 6000);
     ev.preventDefault();
     const el = document.getElementById('cErr');
     el.textContent = '';
     const row = readChildForm();
+    // field errors first, in the order the fields appear, then the national ID requirement
     const vErr = validateChildForm();
     if (vErr) { el.textContent = vErr; return; }
+    const _nidEl = document.getElementById('cNid');
+    if (_nidEl && !/^[0-9]{14}$/.test(String(_nidEl.value || '').trim())) {
+      toast(L2('الرقم القومي للطفل مطلوب ولازم ١٤ رقم بالظبط', "The child's national ID is required and must be exactly 14 digits"));
+      _nidEl.focus();
+      return;
+    }
+    const _over = [...document.querySelectorAll('#addChild input[maxlength]')].filter(el2 => el2.value.length > Number(el2.maxLength));
+    if (_over.length) { toast(L2('فيه حقول أطول من المسموح — قصّرها الأول', 'Some fields are longer than allowed — shorten them first')); return; }
     const gm = row._mode; delete row._mode;
+    S.addBusy = true;
+    const _ab = document.querySelector('#addChild button[type="submit"]');
+    if (_ab) { _ab.disabled = true; setBusy(_ab, true); }
     try {
       const file = document.getElementById('cPhoto').files[0];
       if (file) { row.photo_path = await uploadPhoto(file, 'child'); row.photo_url = null; }
       const feeVal = Number(row.monthly_fee || 0);
       delete row.monthly_fee;
       const { data: ins, error } = await sb.from('children').insert(row).select().single();
-      if (error) { el.textContent = err(error); return; }
+      if (error) { el.textContent = friendlyDbError(error); return; }
       if (ins) {
         await sb.from('child_fee').insert({ child_id: ins.id, monthly_fee: feeVal });
         await sb.from('child_payment').insert({ child_id: ins.id, payment_status: 'unpaid', payment_due_date: isoLocal(new Date(Date.now() + 5 * 86400000)) });
@@ -1513,7 +1502,12 @@ function childAddView() {
       if (ins) S.openChild = ins.id;
       toast(linked ? 'تمت إضافة الطفل وربط حساب ولي أمر موجود' : 'تمت إضافة الطفل');
       viewChildren();
-    } catch (e) { el.textContent = err(e); }
+    } catch (e) { el.textContent = friendlyDbError(e); }
+    finally {
+      // a failed save must leave the form usable straight away
+      S.addBusy = false;
+      if (_ab) { _ab.disabled = false; setBusy(_ab, false); }
+    }
   };
 }
 function childEditView(c) {
