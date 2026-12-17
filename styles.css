@@ -1008,3 +1008,17 @@ html[data-theme="dark"] .attbtn.revert{background:#2a1a1c;border-color:#6b3d42;c
   #wbSide .side-nav button{padding:12px;font-size:14px}
   html[data-theme="dark"] #wbSide{background:#241a1e}
 }
+
+
+/* v179 · the phone drawer needs the desktop item styling too (it only lived inside the min-width:900px block) */
+@media (max-width:899px){
+  #wbSide .side-nav{display:flex;flex-direction:column;gap:4px;margin-top:2px}
+  #wbSide .side-nav button{display:flex;align-items:center;gap:11px;width:100%;text-align:start;background:none;border:0;box-shadow:none;border-radius:14px;padding:11px 12px;color:#7d6f68;font-family:var(--f-disp);font-size:13.5px;font-weight:700}
+  #wbSide .side-nav button.on{background:linear-gradient(135deg,#ff8a5b,#f4622f);color:#fff;box-shadow:0 8px 18px rgba(224,79,28,.26)}
+  #wbSide .side-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+  #wbSide .side-out{display:flex;align-items:center;gap:10px;background:#fdf1f3;color:#b04a24;border:0;box-shadow:none;border-radius:14px;padding:10px 12px;font-family:var(--f-disp);font-size:13px;font-weight:700;justify-content:flex-start}
+  #wbSide .side-brand{display:flex;align-items:center;gap:10px;padding:2px 4px 0}
+  #wbSide .side-brand img{width:40px;height:40px;border-radius:12px;object-fit:cover}
+  #wbSide .side-user{background:var(--bg1,#fdf7f4);border-radius:16px;padding:10px 12px}
+  #wbSide .side-build{font-size:10.5px;color:#b6a9a1;text-align:center}
+}
