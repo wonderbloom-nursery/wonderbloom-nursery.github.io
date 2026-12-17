@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v174 · 2026-12-17';
+const WB_BUILD = 'v175 · 2026-12-17';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -2382,6 +2382,13 @@ async function viewAttendance() {
 
 // ---------- الخيارات (صاحب الحضانة فقط) ----------
 async function viewOptions() {
+  if (!S.profile || S.profile.role !== 'owner') {
+    toast(L2('الشاشة دي لصاحب الحضانة بس', 'This screen is for the owner only'));
+    S.page = null;
+    S.tab = (S.profile && S.profile.role === 'employee') ? 'attendance' : 'mychild';
+    return renderApp();
+  }
+
   clearBusyAll();
   let usage = {};
   const [, usageRes] = await Promise.all([
@@ -2524,6 +2531,13 @@ function armMarkSent(childId) {
   setTimeout(() => { document.removeEventListener('visibilitychange', onBack); window.removeEventListener('focus', onBack); }, 15 * 60 * 1000);
 }
 async function viewUnpaid() {
+  if (!S.profile || S.profile.role !== 'owner') {
+    toast(L2('الشاشة دي لصاحب الحضانة بس', 'This screen is for the owner only'));
+    S.page = null;
+    S.tab = (S.profile && S.profile.role === 'employee') ? 'attendance' : 'mychild';
+    return renderApp();
+  }
+
   clearBusyAll();
   const kids = await loadChildren();
   const un = kids.filter(c => c.payment_status !== 'paid');
@@ -2612,6 +2626,13 @@ function firstOfMonth() {
   return isoLocal(new Date(d.getFullYear(), d.getMonth(), 1));
 }
 async function viewRevenue() {
+  if (!S.profile || S.profile.role !== 'owner') {
+    toast(L2('الشاشة دي لصاحب الحضانة بس', 'This screen is for the owner only'));
+    S.page = null;
+    S.tab = (S.profile && S.profile.role === 'employee') ? 'attendance' : 'mychild';
+    return renderApp();
+  }
+
   clearBusyAll();
   // v164 - the ledger query no longer waits for the children wave, and the rollover
   // RPC runs once per session instead of on every visit to the screen
@@ -2671,6 +2692,13 @@ async function viewRevenue() {
 
 // ---------- accounts ----------
 async function viewAccounts() {
+  if (!S.profile || S.profile.role !== 'owner') {
+    toast(L2('الشاشة دي لصاحب الحضانة بس', 'This screen is for the owner only'));
+    S.page = null;
+    S.tab = (S.profile && S.profile.role === 'employee') ? 'attendance' : 'mychild';
+    return renderApp();
+  }
+
   clearBusyAll();
   if (S.profile.role !== 'owner') return;
   const { data, error } = await sb.from('profiles').select('*').order('created_at');
@@ -2894,6 +2922,13 @@ function swHtml(kind, key, on, locked) {
   return `<button type="button" class="sw${on ? ' on' : ''}${locked ? ' locked' : ''}" data-sw="${kind}:${key}"${locked ? ' data-locked="1" aria-disabled="true"' : ''} role="switch" aria-checked="${on ? 'true' : 'false'}" aria-label="${esc(key)}">${locked ? '<span class="sw-lock">' + navIcon('lock', '#fff', 12) + '</span>' : ''}<span class="sw-k"></span></button>`;
 }
 async function viewSettings() {
+  if (!S.profile || S.profile.role !== 'owner') {
+    toast(L2('الشاشة دي لصاحب الحضانة بس', 'This screen is for the owner only'));
+    S.page = null;
+    S.tab = (S.profile && S.profile.role === 'employee') ? 'attendance' : 'mychild';
+    return renderApp();
+  }
+
   clearBusyAll();
   if (!S.prefsLoaded) await loadPrefs();
   const role = S.profile.role;

@@ -1,8 +1,8 @@
 /* Wonder Bloom service worker — app shell cache + clean update path (v104) */
-const VERSION = 'v174';
+const VERSION = 'v175';
 const SHELL = 'wb-shell-' + VERSION;
 const ASSETS = [
-  '/', '/index.html', '/styles.css?v=174', '/app.js?v=174', '/supabase.js?v=89', '/i18n.js?v=174',
+  '/', '/index.html', '/styles.css?v=175', '/app.js?v=175', '/supabase.js?v=89', '/i18n.js?v=175',
   '/logo.jpg', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'
 ];
 
