@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v175 · 2026-12-17';
+const WB_BUILD = 'v176 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -704,7 +704,9 @@ function renderApp() {
   initBell();
   if (p.role === 'parent') return viewMyChild();
   if (p.role === 'employee') {
-    if (S.empChild) return viewRecords(S.empChild, true);
+    // each employee tab must open its own screen: الحضور / الأطفال / التسجيل
+    if (S.tab === 'records' && S.empChild) return viewRecords(S.empChild, true);
+    if (S.tab === 'attendance') return viewAttendance();
     return viewChildren();
   }
   if (S.tab === 'home' && p.role === 'owner') { prefetchReports(); return viewHome(); }
