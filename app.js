@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v169 · 2026-12-16';
+const WB_BUILD = 'v170 · 2026-12-17';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -876,7 +876,7 @@ function trendOf(vals) {
 async function uploadPhoto(file, tag) {
   const blob = await compressImage(file);
   const path = `${tag || 'child'}-${Date.now()}.jpg`;
-  const up = await sb.storage.from('avatars').upload(path, blob, { upsert: true, contentType: 'image/jpeg' });
+  const up = await sb.storage.from('avatars').upload(path, blob, { upsert: false, contentType: 'image/jpeg' });
   if (up.error) throw up.error;
   return path;   // the bare object name; display goes through a signed URL
 }
