@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v198 · 2026-12-18';
+const WB_BUILD = 'v199 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -1629,7 +1629,7 @@ async function childFileView(c, progress) {
         ${avatarHtml(c)}
         <div class="meta" style="margin:0">
           ${S.profile.role !== 'owner' ? '' : (c.payment_status === 'paid' ? '<span class="badge ok">مدفوع</span>' : `<span class="badge bad">غير مدفوع${locked ? ' — مقفل' : ''}</span>`)}
-          <span id="todayBadge">${attState(c.id) === 'present' ? `<span class="badge ok">${L2('حاضر اليوم', 'Present today')}</span>` : `<span class="badge bad">${L2('غائب اليوم', 'Absent today')}</span>`}</span>
+          <span id="todayBadge">${todayBadgeHtml(c.id)}</span>
         </div>
       </div>
       <div class="attwrap" style="margin-top:12px">${attBarHtml(c.id)}</div>
@@ -1853,6 +1853,16 @@ function attState(childId) {
 }
 function attRowOf(childId) { return (S.todayRecs || {})[childId] || {}; }
 function attLocked(childId) { return !!attRowOf(childId).attendance_locked_at; }
+// v199: no mark is not the same as a recorded absence
+function attRaw(childId) { return attRowOf(childId).attendance || null; }
+function todayBadgeHtml(childId) {
+  const a = attRaw(childId);
+  if (a === 'present') return `<span class="badge ok">${L2('حاضر اليوم', 'Present today')}</span>`;
+  if (a === 'late') return `<span class="badge warn">${L2('متأخر اليوم', 'Late today')}</span>`;
+  if (a === 'excused') return `<span class="badge warn">${L2('بإذن اليوم', 'Excused today')}</span>`;
+  if (a === 'absent') return `<span class="badge bad">${L2('غائب اليوم', 'Absent today')}</span>`;
+  return `<span class="badge">${L2('لسه متسجلش النهاردة', 'Not marked yet today')}</span>`;
+}
 
 // absent is the default: no record for the day means the child is absent
 function attBarHtml(childId) {
@@ -1867,7 +1877,13 @@ function attBarHtml(childId) {
     return `<div class="attbar" data-attbar="${childId}"><span class="badge ok">${L2('حاضر', 'Present')}</span>${undo}${note}</div>`;
   }
   const btn = locked && !owner ? '' : `<button type="button" class="attbtn present" data-att="${childId}" data-val="present">${L2('تسجيل حاضر', 'Mark present')}</button>`;
-  return `<div class="attbar" data-attbar="${childId}"><span class="badge bad">${L2('غائب', 'Absent')}</span>${btn}</div>`;
+  const raw = attRaw(childId);
+  const badge = raw === 'absent'
+    ? `<span class="badge bad">${L2('غائب', 'Absent')}</span>`
+    : raw === 'excused'
+      ? `<span class="badge warn">${L2('بإذن', 'Excused')}</span>`
+      : `<span class="badge">${L2('لسه متسجلش', 'Not marked')}</span>`;
+  return `<div class="attbar" data-attbar="${childId}">${badge}${btn}</div>`;
 }
 
 async function saveAttendance(childId, val) {
@@ -2387,7 +2403,8 @@ async function viewAttendance() {
   const shown = !q ? all : all.filter(k => [k.full_name, k.child_code, k.classroom]
     .map(x => String(x || '').toLowerCase()).some(x => x.includes(q)));
   const present = all.filter(k => map[k.id] === 'present' || map[k.id] === 'late').length;
-  const absent = all.length - present;
+  const absent = all.filter(k => map[k.id] === 'absent' || map[k.id] === 'excused').length;
+  const unmarked = all.length - present - absent;
   const rows = shown.map(k => {
     const state = (map[k.id] === 'present' || map[k.id] === 'late') ? 'present' : 'absent';
     return `<div class="attrow2${state === 'present' ? ' done' : ''}" data-row="${k.id}">
@@ -2404,9 +2421,10 @@ async function viewAttendance() {
       <div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:10px">
         <span class="badge ok">${L2('حاضر', 'Present')}: ${arNum(present)}</span>
         <span class="badge bad">${L2('غائب', 'Absent')}: ${arNum(absent)}</span>
+        <span class="badge">${L2('لسه متسجلش', 'Not marked')}: ${arNum(unmarked)}</span>
       </div>
       <div class="searchbar"><input id="attSearch" placeholder="${L2('ابحث بالاسم أو الكود أو الفصل', 'Search by name, code or class')}" value="${esc(S.attQ || '')}"></div>
-      <p class="hint">${L2('الطفل غائب تلقائيًا لحد ما حد يسجله حاضر. الموظفة بتسجل حاضر مرة واحدة وبعد التأكيد بيتقفل ومش بتقدر تغيّره — صاحب الحضانة بس اللي يقدر يرجّعه غائب.', 'A child reads absent until someone marks them present. Staff mark present once; after confirming it locks and they cannot change it — only the owner can revert it.')}</p>
+      <p class="hint">${L2('الطفل اللي لسه محدش سجله بيظهر «لسه متسجلش»، و«غائب» بتظهر بس لما حد يسجله غائب. الموظفة بتسجل حاضر مرة واحدة وبعد التأكيد بيتقفل ومش بتقدر تغيّره — صاحب الحضانة بس اللي يقدر يرجّعه.', 'A child nobody has marked reads “Not marked”; “Absent” appears only when someone records an absence. Staff mark present once; after confirming it locks and they cannot change it — only the owner can revert it.')}</p>
     </div>
     <div class="card attlist">${rows}</div>`;
   wireChildActions();
