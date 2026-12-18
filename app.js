@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v200 · 2026-12-18';
+const WB_BUILD = 'v201 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -484,7 +484,7 @@ function confirmPaid(c) {
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(24,28,45,.5);display:flex;align-items:center;justify-content:center;z-index:120;padding:16px';
     ov.innerHTML = `<div class="card" style="max-width:380px;width:100%;margin:0">
       <h3>${L2('تأكيد تسجيل الدفع', 'Confirm payment')}</h3>
-      <p><b>${esc(c.full_name || '')}</b><br>${L2('المبلغ', 'Amount')}: <b>${esc(c.monthly_fee || 0)} ${L2('ج.م', 'EGP')}</b><br>${L2('هيتسجل مدفوع بتاريخ', 'Will be recorded as paid on')}: <b>${fmt(today())}</b></p>
+      <p><b>${esc(c.full_name || '')}</b><br>${L2('المبلغ', 'Amount')}: <b>${arNum(Number(c.monthly_fee || 0))} ${L2('ج.م', 'EGP')}</b><br>${L2('هيتسجل مدفوع بتاريخ', 'Will be recorded as paid on')}: <b>${fmt(today())}</b></p>
       <p class="err">${L2('بعد التأكيد الحالة بتتقفل ومينفعش ترجع غير مدفوع.', 'After confirming, the status is locked and cannot go back to unpaid.')}</p>
       <div class="row"><button type="button" id="cpOk">${L2('تأكيد الدفع', 'Confirm payment')}</button><button type="button" class="ghost" id="cpNo">${L2('إلغاء', 'Cancel')}</button></div></div>`;
     document.body.appendChild(ov);
@@ -526,7 +526,7 @@ function yearCardHtml(ledger) {
   return `<div class="card" id="yearCard">
     <h3 style="margin:0 0 8px">${L2('تقرير الإيراد السنوي', 'Yearly revenue report')}</h3>
     <div class="row" style="align-items:center;gap:10px"><label style="margin:0">${L2('السنة', 'Year')}</label><select id="revYear" style="max-width:120px">${yrs}</select></div>
-    <p style="margin:10px 0 4px"><b>${yr}:</b> ${sum(cur)} ${L2('ج.م', 'EGP')} · <b>${yr - 1}:</b> ${sum(prev)} ${L2('ج.م', 'EGP')} · ${L2('الفرق', 'Difference')}: ${diff >= 0 ? '+' : ''}${diff} ${L2('ج.م', 'EGP')}</p>
+    <p style="margin:10px 0 4px"><b>${yr}:</b> ${arNum(sum(cur))} ${L2('ج.م', 'EGP')} · <b>${yr - 1}:</b> ${arNum(sum(prev))} ${L2('ج.م', 'EGP')} · ${L2('الفرق', 'Difference')}: ${diff >= 0 ? '+' : '−'}${arNum(Math.abs(diff))} ${L2('ج.م', 'EGP')}</p>
     <div dir="ltr" style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px" role="img" aria-label="${L2('مقارنة الإيراد شهرًا بشهر', 'Month by month revenue comparison')}">${bars}</svg></div>
     <div class="meta"><span style="color:#1e6b3a">■</span> ${yr} &nbsp; <span style="color:#a9b8ae">■</span> ${yr - 1} &nbsp; · ${L2('الأعمدة = الأشهر 1 إلى 12', 'bars = months 1 to 12')}</div>
     <p class="hint">${L2('الحساب على كل دفعة شهرية اتسجلت.', 'Based on every recorded monthly payment.')}</p>
@@ -1640,7 +1640,7 @@ async function childFileView(c, progress) {
         العنوان: ${esc(c.address || '—')}<br>
         الإيميل: ${esc(c.email || '—')}<br>
         ملاحظات: ${esc(c.notes || '—')}<br>
-        ${S.profile.role === 'owner' ? `الاشتراك الشهري: ${esc(c.monthly_fee || 0)} ج.م · آخر موعد للسداد: ${fmt(c.payment_due_date)}<br>` : ''}
+        ${S.profile.role === 'owner' ? `الاشتراك الشهري: ${arNum(Number(c.monthly_fee || 0))} ج.م · آخر موعد للسداد: ${fmt(c.payment_due_date)}<br>` : ''}
         ${[['الأب', c.guardian1_phone || g1p.phone], ['الأم', c.guardian2_phone || g2p.phone]].filter(([, ph]) => !!ph).map(([lbl, ph]) => `تليفون ${lbl}: ${esc(ph)}`).join(' · ') || 'مفيش تليفون مسجل'}
       </div>
       ${gaugeRing((progress || [])[c.id] || [], 124)}
@@ -2564,9 +2564,9 @@ function daysLate(due) {
 function waRenewalText(c) {
   const g = c.guardian1_name || (isEN() ? 'Parent' : 'ولي الأمر');
   if (isEN()) {
-    return 'Hello ' + g + ',\nThis is a reminder that the monthly renewal for ' + c.full_name + ' is due soon.\nAmount: ' + (c.monthly_fee || 0) + ' EGP\nLast day to pay: ' + fmt(c.payment_due_date) + '\nIf you have already paid, please ignore this message.\nWonder Bloom Nursery';
+    return 'Hello ' + g + ',\nThis is a reminder that the monthly renewal for ' + c.full_name + ' is due soon.\nAmount: ' + arNum(Number(c.monthly_fee || 0)) + ' EGP\nLast day to pay: ' + fmt(c.payment_due_date) + '\nIf you have already paid, please ignore this message.\nWonder Bloom Nursery';
   }
-  return 'أهلاً ' + g + '،\nبنفكرك إن معاد تجديد المصاريف الشهرية لـ ' + c.full_name + ' قرب.\nالمبلغ: ' + (c.monthly_fee || 0) + ' ج.م\nآخر موعد للسداد: ' + fmt(c.payment_due_date) + '\nلو الدفع تم خلاص، تجاهل الرسالة.\nWonder Bloom Nursery';
+  return 'أهلاً ' + g + '،\nبنفكرك إن معاد تجديد المصاريف الشهرية لـ ' + c.full_name + ' قرب.\nالمبلغ: ' + arNum(Number(c.monthly_fee || 0)) + ' ج.م\nآخر موعد للسداد: ' + fmt(c.payment_due_date) + '\nلو الدفع تم خلاص، تجاهل الرسالة.\nWonder Bloom Nursery';
 }
 function armMarkSent(childId) {
   const done = async () => {
@@ -2597,7 +2597,7 @@ async function viewUnpaid() {
   document.getElementById('view').innerHTML = `
     <div class="card">
       <h2>${L2('اللي مدفعوش','Unpaid')} (${un.length})</h2>
-      <p class="hint" style="margin:6px 0 0">${L2('إجمالي المتأخرات', 'Total outstanding')}: ${total} ${L2('ج.م', 'EGP')} · ${L2('اضغط على الكارت تشوف باقي بيانات الطفل.', 'Tap a card to see the rest of the child record.')}</p>
+      <p class="hint" style="margin:6px 0 0">${L2('إجمالي المتأخرات', 'Total outstanding')}: ${arNum(total)} ${L2('ج.م', 'EGP')} · ${L2('اضغط على الكارت تشوف باقي بيانات الطفل.', 'Tap a card to see the rest of the child record.')}</p>
       ${un.length ? `<div class="row" style="margin-top:10px"><button type="button" id="waAll">${L2('رسالة للكل', 'Message everyone')}</button></div>
       <p class="hint" style="margin:8px 0 0">${L2('ضغطة واحدة تنسخ الرسالة وتفتح واتساب مرة واحدة — مش رسالة لكل أسرة على حدة.', 'One press copies the message and opens WhatsApp once, not one message per family.')}</p>` : ''}
     </div>
@@ -2724,15 +2724,15 @@ async function viewRevenue() {
     </div>
     <div class="card">
       ${badRange ? `<p class="err" style="margin:0 0 8px">الفترة غلط: تاريخ البداية بعد تاريخ النهاية — اختار الفترة من جديد.</p>` : ''}
-      <h3 style="margin:0 0 8px">الإجمالي: ${total} ج.م · عدد الدفعات: ${rows.length}</h3>
+      <h3 style="margin:0 0 8px">الإجمالي: ${arNum(total)} ج.م · عدد الدفعات: ${rows.length}</h3>
       <table><tr><th>الطفل</th><th>الكود</th><th>المبلغ</th><th>تاريخ السداد</th></tr>
-      ${rows.map(c => `<tr><td>${esc(c.full_name)}</td><td>${esc(c.child_code || '—')}</td><td>${esc(c.paid_amount)} ج.م</td><td>${fmt(c.paid_at)}</td></tr>`).join('') || '<tr><td colspan="4">مفيش مدفوعات في الفترة دي</td></tr>'}
+      ${rows.map(c => `<tr><td>${esc(c.full_name)}</td><td>${esc(c.child_code || '—')}</td><td>${arNum(Number(c.paid_amount || 0))} ج.م</td><td>${fmt(c.paid_at)}</td></tr>`).join('') || '<tr><td colspan="4">مفيش مدفوعات في الفترة دي</td></tr>'}
       </table>
     </div>
     ${monthKeys.length > 1 ? `<div class="card">
       <h3 style="margin:0 0 8px">${L2('الإيراد بالشهر', 'Revenue by month')}</h3>
       <table><tr><th>${L2('الشهر', 'Month')}</th><th>${L2('الإجمالي', 'Total')}</th><th>${L2('عدد الأطفال', 'Children')}</th></tr>
-      ${monthKeys.map(k => `<tr><td>${monthLabel(k)}</td><td>${byMonth[k].total} ${L2('ج.م', 'EGP')}</td><td>${byMonth[k].n}</td></tr>`).join('')}
+      ${monthKeys.map(k => `<tr><td>${monthLabel(k)}</td><td>${arNum(byMonth[k].total)} ${L2('ج.م', 'EGP')}</td><td>${byMonth[k].n}</td></tr>`).join('')}
       </table>
     </div>` : ''}
     ${yearCardHtml(ledger)}`;
@@ -3467,7 +3467,7 @@ async function viewMyChild() {
       <div class="pgrid">
         <div class="pcard pc1"><div class="pt"><span class="pl">${L2('الفصل', 'Class')}</span>${kTile('class', '#fff', '#B7791F', 30, 10, 16)}</div><div class="pv">${esc(c.classroom || '—')}</div></div>
         <div class="pcard pc2"><div class="pt"><span class="pl">${L2('حضور النهارده', 'Today')}</span>${kTile('check', '#fff', '#1E7A52', 30, 10, 16)}</div><div class="pv">${todayRec ? attLabel(todayRec) : L2('لسه متسجلش', 'Not marked')}</div>${readyNow ? `<div class="pnote">${L2('جاهز للاستلام ✓', 'Ready for pickup ✓')}</div>` : ''}</div>
-        <div class="pcard pc3"><div class="pt"><span class="pl">${L2('حالة الدفع', 'Payment')}</span>${kTile('card', '#fff', '#2F6FED', 30, 10, 16)}</div><div class="pv">${c.payment_status === 'paid' ? L2('مدفوع', 'Paid') : L2('غير مدفوع', 'Unpaid')}</div><div class="pnote">${esc(c.monthly_fee || 0)} ${L2('ج.م / شهر', 'EGP / month')}</div></div>
+        <div class="pcard pc3"><div class="pt"><span class="pl">${L2('حالة الدفع', 'Payment')}</span>${kTile('card', '#fff', '#2F6FED', 30, 10, 16)}</div><div class="pv">${c.payment_status === 'paid' ? L2('مدفوع', 'Paid') : L2('غير مدفوع', 'Unpaid')}</div><div class="pnote">${arNum(Number(c.monthly_fee || 0))} ${L2('ج.م / شهر', 'EGP / month')}</div></div>
         <div class="pcard pc4"><div class="pt"><span class="pl">${L2('التجديد الجاي', 'Next renewal')}</span>${kTile('clock', '#fff', '#6D5BD0', 30, 10, 16)}</div><div class="pv">${fmt(c.payment_due_date)}</div></div>
       </div>
       ${locked ? '' : `<div class="pprog">${gaugeRing(prog, 118)}${prog.length > 1 ? `<div class="trendline"><div class="gauge-cap">${L2('تطور التقدم', 'Progress trend')}</div>${sparkline(prog, true, 300)}</div>` : ''}</div>`}
