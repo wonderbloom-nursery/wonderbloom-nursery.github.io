@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v190 · 2026-12-18';
+const WB_BUILD = 'v191 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -2702,6 +2702,13 @@ async function viewRevenue() {
 }
 
 // ---------- accounts ----------
+
+function demoGuardMsg(e) {
+  const m = String((e && (e.message || e.details || e.hint)) || '');
+  if (m.indexOf('demo account') >= 0) return L2('الحساب اللي داخل بيه حساب تجريبي، والإجراء ده مقفول على حسابات الديمو', 'This is a demo account and that action is locked for demo accounts');
+  if (m.indexOf('not allowed') >= 0) return L2('مش مسموح بالإجراء ده', 'Not allowed');
+  return friendlyDbError(e);
+}
 async function viewAccounts() {
   if (!S.profile || S.profile.role !== 'owner') {
     toast(L2('الشاشة دي لصاحب الحضانة بس', 'This screen is for the owner only'));
@@ -2851,7 +2858,7 @@ async function viewAccounts() {
     const pw = await askPassword(T('حذف هذا الحساب نهائياً؟'));
     if (!pw) return;
     const { error } = await sb.rpc('admin_delete_user', { p_user: b.dataset.deluser, p_password: pw });
-    if (error) { toast(friendlyDbError(error)); return; }
+    if (error) { toast(demoGuardMsg(error)); return; }
     S.accQ = ''; S.accRole = 'all';
     toast('تم حذف الحساب'); viewAccounts();
   });
@@ -2859,7 +2866,7 @@ async function viewAccounts() {
     setBusy(b, true);
     const pw = tempPass();
     const { error } = await sb.rpc('admin_set_password', { p_user: b.dataset.pass, p_password: pw });
-    if (error) { setBusy(b, false); toast(friendlyDbError(error)); return; }
+    if (error) { setBusy(b, false); toast(demoGuardMsg(error)); return; }
     await sb.from('profiles').update({ must_change_password: true }).eq('id', b.dataset.pass);
     S.accCred = { name: b.dataset.name, login: b.dataset.login, pw, phone: b.dataset.phone };
     toast('تم إعادة تعيين كلمة المرور');
