@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v209 · 2026-12-18';
+const WB_BUILD = 'v210 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -1127,6 +1127,7 @@ function navIcon(k, color, size) {
     gear: '<circle cx="12" cy="12" r="3.1"/><path d="M12 3.6v2.1M12 18.3v2.1M4.7 7.9l1.8 1.1M17.5 15l1.8 1.1M4.7 16.1l1.8-1.1M17.5 9l1.8-1.1"/>',
     check: '<path d="M4 12.6l5 5L20 6.8"/>',
     trash: '<path d="M4.5 7h15"/><path d="M9.5 7V4.6h5V7"/><path d="M6.6 7l.9 12.4h9l.9-12.4"/>',
+    archive: '<rect x="4.2" y="8.2" width="15.6" height="11.6" rx="2.2"/><path d="M3.4 5.2h17.2v3H3.4z"/><path d="M10 12h4"/>',
     chat: '<path d="M4 6.5h16v9.8H9.6L5 20z"/>',
     bell: '<path d="M6.5 16.5V11a5.5 5.5 0 1111 0v5.5l1.8 1.8H4.7z"/><path d="M10 20.5h4"/>',
     file: '<path d="M14 3.5H7.5A1.5 1.5 0 006 5v14a1.5 1.5 0 001.5 1.5h9A1.5 1.5 0 0018 19V8.5z"/><path d="M14 3.5V8.5h4"/>',
@@ -1255,7 +1256,7 @@ async function viewHome() {
       <div class="acts">
         <button type="button" class="act" data-act="edit">${kTile('edit', '#fff0c2', '#8a6010', 38, 13, 19)}<span>${L2('تعديل', 'Edit')}</span></button>
         <button type="button" class="act" data-act="pay">${kTile('check', '#dbf4e8', '#1e7a52', 38, 13, 19)}<span>${L2('تسجيل كمُدفوع', 'Mark paid')}</span></button>
-        <button type="button" class="act" data-act="del">${kTile('trash', '#fce0e0', '#b23434', 38, 13, 19)}<span>${L2('حذف', 'Delete')}</span></button>
+        <button type="button" class="act" data-act="del">${kTile('archive', '#eef0f6', '#4b5675', 38, 13, 19)}<span>${L2('أرشفة', 'Archive')}</span></button>
       </div>
 
       <div class="hsec">
@@ -1300,7 +1301,7 @@ async function viewHome() {
     const a = b.dataset.act;
     const msg = a === 'edit' ? L2('اختار الطفل اللي عايز تعدله من القائمة', 'Pick the child to edit')
       : a === 'pay' ? L2('اختار الطفل اللي عايز تسجل له الدفع', 'Pick the child to mark as paid')
-      : L2('اختار الطفل اللي عايز تحذفه', 'Pick the child to delete');
+      : L2('اختار الطفل اللي عايز تأرشفه', 'Pick the child to archive');
     goKids(msg);
   });
   const ak = document.getElementById('homeAllKids'); if (ak) ak.onclick = () => goKids();
