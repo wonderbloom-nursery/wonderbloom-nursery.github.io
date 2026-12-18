@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v187 · 2026-12-18';
+const WB_BUILD = 'v188 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -3340,8 +3340,9 @@ async function viewReports() {
     if (_nt2 !== type) S.repAcct = '';
     S.repType = _nt2;
     const rcx = document.getElementById('repChild'); if (rcx) S.repChild = rcx.value;
-    S.repFrom = document.getElementById('repFrom').value || firstOfMonth();
-    S.repTo = document.getElementById('repTo').value || lastOfMonth();
+    const _fv = document.getElementById('repFrom').value, _tv = document.getElementById('repTo').value;
+    if (_nt2 === 'daily' && _fv !== _tv) { S.repFrom = today(); S.repTo = today(); }
+    else { S.repFrom = _fv || firstOfMonth(); S.repTo = _tv || lastOfMonth(); }
     viewReports();
   };
 }
