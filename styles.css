@@ -1030,3 +1030,7 @@ html[dir="ltr"] .recnote1{text-align:left}
 /* v214 · live counter under the daily-record note (500-character cap) */
 .hint.notecap{margin:6px 0 0;font-variant-numeric:tabular-nums}
 .hint.notecap.over{color:#c62828;font-weight:600}
+
+/* v217 · the record form marks the field that needs attention */
+.field-invalid{border-color:#c62828 !important;box-shadow:0 0 0 1px #c62828 inset}
+.err.fielderr{margin:6px 0 0;font-size:13px}

@@ -151,7 +151,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v216 · 2026-12-18';
+const WB_BUILD = 'v217 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -174,6 +174,27 @@ const payLocked = c => {
 const arNum = n => (window.WB && window.WB.lang() === 'en') ? String(n) : Number(n).toLocaleString('ar-EG');
 const fmtFull = d => d ? new Date(d + 'T00:00:00').toLocaleDateString((window.WB && window.WB.lang() === 'en') ? 'en-GB' : 'ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : '—';
 function toast(m) { clearBusyAll(); const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2600); }
+// v217 · a toast belongs to the screen that raised it — never let it survive a screen change
+function hideToast() { const t = document.getElementById('toast'); if (!t) return; t.classList.remove('show'); t.textContent = ''; }
+const OPT_LABEL_MAX = 40;
+// v217 · the message sits under the field that needs attention, not only next to the save button
+function clearFieldErrors() {
+  document.querySelectorAll('.fielderr').forEach(e => e.remove());
+  document.querySelectorAll('.field-invalid').forEach(e => e.classList.remove('field-invalid'));
+}
+function markFieldError(id, msg) {
+  const f = document.getElementById(id);
+  if (!f) return;
+  f.classList.add('field-invalid');
+  const p = document.createElement('p');
+  p.className = 'err fielderr';
+  p.textContent = msg;
+  f.insertAdjacentElement('afterend', p);
+  const drop = () => { f.classList.remove('field-invalid'); if (p.parentNode) p.remove(); };
+  f.addEventListener('change', drop, { once: true });
+  f.addEventListener('input', drop, { once: true });
+  try { f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { try { f.focus(); } catch (e2) {} }
+}
 function err(e) { return e && (e.message || e.error_description || e.details || JSON.stringify(e)); }
 
 // ---------- حالة التحميل على الأزرار ----------
@@ -443,8 +464,8 @@ function renderChangePass() {
     if (e2) { el.textContent = err(e2); return; }
     S.profile.must_change_password = false;
     S.pwCleared = true;
-    toast('تم تغيير كلمة المرور');
     renderApp();
+    toast('تم تغيير كلمة المرور');
   };
 }
 function renderNoProfile() {
@@ -666,6 +687,11 @@ function initBell() {
 // ---------- shell ----------
 function renderApp() {
   paintBuild();
+  try {
+    const sk = [S.profile && S.profile.role, S.tab, S.page, S.openChild].join('|');
+    if (S._screenKey !== undefined && S._screenKey !== sk) hideToast();
+    S._screenKey = sk;
+  } catch (e) {}
   if (S.profile && !S.prefsLoaded) { loadPrefs().catch(() => {}); }
   const p = S.profile;
   const isParent = p.role === 'parent';
@@ -769,6 +795,9 @@ async function loadOptions(force) {
 }
 function friendlyDbError(e) {
   const m = String((e && (e.message || e.details || e.hint)) || e || '');
+  if (m.indexOf('status_options_field_label_key') >= 0 || (m.indexOf('duplicate key') >= 0 && m.indexOf('status_options') >= 0)) {
+    return L2('الحالة دي موجودة بالفعل في نفس القائمة — اختار اسم تاني', 'That case is already in this list — pick another name');
+  }
   if (m.indexOf('children_national_id_key') >= 0 || (m.indexOf('duplicate key') >= 0 && m.indexOf('national_id') >= 0)) {
     return L2('الرقم القومي ده مسجل لطفل تاني — كل طفل لازم رقم قومي مختلف', 'This national ID already belongs to another child — each child needs a different one');
   }
@@ -1805,11 +1834,12 @@ async function childFileView(c, progress) {
   if (frForm) frForm.onsubmit = async ev => {
     ev.preventDefault();
     const el = document.getElementById('frErr'); el.textContent = '';
+    clearFieldErrors();
     const need = [['frAca', 'الحالة الدراسية'], ['frHea', 'الحالة الصحية'], ['frFoo', 'الطعام'], ['frSle', 'النوم'], ['frProg', 'تقييم التقدم']];
     const miss = need.find(([id]) => !(((document.getElementById(id) || {}).value) || ''));
-    if (miss) { el.textContent = 'لازم تختار ' + miss[1] + ' قبل الحفظ'; const f = document.getElementById(miss[0]); if (f) f.focus(); return; }
+    if (miss) { const m = 'لازم تختار ' + miss[1]; el.textContent = m + ' قبل الحفظ'; markFieldError(miss[0], m); return; }
     const noteEl = document.getElementById('frNote');
-    if (noteEl && noteEl.value.trim().length > 500) { el.textContent = 'الملاحظات أطول من ٥٠٠ حرف — قصّرها الأول قبل الحفظ'; noteEl.focus(); setTimeout(clearBusyAll, 0); return; }
+    if (noteEl && noteEl.value.trim().length > 500) { el.textContent = 'الملاحظات أطول من ٥٠٠ حرف — قصّرها الأول قبل الحفظ'; markFieldError('frNote', 'الملاحظات أطول من ٥٠٠ حرف'); setTimeout(clearBusyAll, 0); return; }
     const row = {
       child_id: c.id, record_date: today(),
       academic_status: document.getElementById('frAca').value.trim() || null,
@@ -2447,17 +2477,19 @@ async function viewRecords(forcedChild, fromEmployee) {
   document.getElementById('recForm').onsubmit = async ev => {
     ev.preventDefault();
     if (!sel) { document.getElementById('rErr').textContent = 'أضف طفلاً أولاً'; return; }
+    clearFieldErrors();
     const need = [['rAtt', 'الحضور'], ['rAca', 'الحالة الدراسية'], ['rHea', 'الحالة الصحية'], ['rFoo', 'الطعام'], ['rSle', 'النوم'], ['rProg', 'تقييم التقدم']];
     const miss = need.find(([id]) => !(((document.getElementById(id) || {}).value) || ''));
     if (miss) {
-      document.getElementById('rErr').textContent = 'لازم تختار ' + miss[1] + ' قبل الحفظ';
-      const f = document.getElementById(miss[0]); if (f) f.focus();
+      const m = 'لازم تختار ' + miss[1];
+      document.getElementById('rErr').textContent = m + ' قبل الحفظ';
+      markFieldError(miss[0], m);
       return;
     }
     const noteEl = document.getElementById('rNote');
     if (noteEl && noteEl.value.trim().length > 500) {
       document.getElementById('rErr').textContent = 'الملاحظات أطول من ٥٠٠ حرف — قصّرها الأول قبل الحفظ';
-      noteEl.focus();
+      markFieldError('rNote', 'الملاحظات أطول من ٥٠٠ حرف');
       setTimeout(clearBusyAll, 0);
       return;
     }
@@ -2604,6 +2636,7 @@ async function viewOptions() {
     const label = (inp.value || '').trim();
     const labelEn = ((inpEn && inpEn.value) || '').trim();
     if (!label) return toast(L2('اكتب اسم الحالة', 'Type the case name'));
+    if (label.length > OPT_LABEL_MAX) return toast(L2('اسم الحالة أطول من ٤٠ حرف — قصّره', 'The case name is longer than 40 characters — shorten it'));
     if (label === o.label && labelEn === (o.label_en || '')) return toast(L2('مفيش تغيير', 'No change'));
     if (label !== o.label && S.options.some(x => x.field === o.field && x.label === label && x.id !== id)) return toast(L2('الاسم ده موجود بالفعل في نفس القائمة', 'That name is already in this list'));
     if (await run(sb.from('status_options').update({ label, label_en: labelEn || null }).eq('id', id)))
@@ -2641,22 +2674,38 @@ async function viewOptions() {
 
   document.querySelectorAll('[data-add-opt]').forEach(fm => fm.onsubmit = async ev => {
     ev.preventDefault();
+    // v217 · a second tap while the first insert is still in flight used to fire a duplicate insert
+    if (fm.dataset.busy) return;
     const field = fm.dataset.addOpt;
     const label = fm.querySelector('input[name=label]').value.trim();
     if (!label) return toast(L2('اكتب اسم الحالة الأول', 'Type the case name first'));
+    if (label.length > OPT_LABEL_MAX) return toast(L2('اسم الحالة أطول من ٤٠ حرف — قصّره', 'The case name is longer than 40 characters — shorten it'));
     if (S.options.some(o => o.field === field && o.label === label)) return toast(L2('الحالة دي موجودة بالفعل', 'That case already exists'));
     const enEl = fm.querySelector('input[name=label_en]');
     const labelEn = ((enEl && enEl.value) || '').trim();
     const maxSort = Math.max(0, ...S.options.filter(o => o.field === field).map(o => o.sort_order || 0));
-    if (await run(sb.from('status_options').insert({ field, label, label_en: labelEn || null, sort_order: maxSort + 1, active: true })))
-      refresh(L2('اتضافت — هتظهر للموظفين في سجل اليوم', 'Added — staff will see it in the daily record'));
+    const addBtn = fm.querySelector('button[type=submit]');
+    fm.dataset.busy = '1';
+    if (addBtn) { addBtn.disabled = true; setBusy(addBtn, true); }
+    try {
+      if (await run(sb.from('status_options').insert({ field, label, label_en: labelEn || null, sort_order: maxSort + 1, active: true })))
+        refresh(L2('اتضافت — هتظهر للموظفين في سجل اليوم', 'Added — staff will see it in the daily record'));
+    } finally {
+      delete fm.dataset.busy;
+      if (addBtn) setBusy(addBtn, false);
+    }
   });
 
   document.querySelectorAll('[data-adopt]').forEach(b => b.onclick = async () => {
+    if (b.dataset.busy) return;
     const field = b.dataset.adopt, label = b.dataset.labeltxt;
+    if (label && label.length > OPT_LABEL_MAX) return toast(L2('اسم الحالة أطول من ٤٠ حرف — قصّره', 'The case name is longer than 40 characters — shorten it'));
     const maxSort = Math.max(0, ...S.options.filter(o => o.field === field).map(o => o.sort_order || 0));
-    if (await run(sb.from('status_options').insert({ field, label, sort_order: maxSort + 1, active: true })))
-      refresh(L2('اتضافت للقائمة', 'Added to the list'));
+    b.dataset.busy = '1'; b.disabled = true;
+    try {
+      if (await run(sb.from('status_options').insert({ field, label, sort_order: maxSort + 1, active: true })))
+        refresh(L2('اتضافت للقائمة', 'Added to the list'));
+    } finally { delete b.dataset.busy; b.disabled = false; }
   });
 }
 
