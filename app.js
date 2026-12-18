@@ -151,7 +151,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v214 · 2026-12-18';
+const WB_BUILD = 'v215 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -1336,7 +1336,8 @@ function kTile(kind, bg, fg, size, rad, isize) {
 
 async function viewChildren() {
   clearBusyAll();
-  if (!S.viewTab || S.viewTab !== 'children') paintSkeleton();
+  // v215 · opening a child's file paints the loading skeleton straight away, not after the queries
+  if (!S.viewTab || S.viewTab !== 'children' || S.openChild) paintSkeleton();
   const needParents = S.profile.role === 'owner' || S.profile.role === 'employee';
   const [kids, progress, tRecsRes, parentsRes] = await Promise.all([
     loadChildren(),
@@ -2375,6 +2376,7 @@ async function sendWhatsApp(childId, recId) {
 // ---------- records ----------
 async function viewRecords(forcedChild, fromEmployee) {
   clearBusyAll();
+  paintSkeleton();
   const kids = await loadChildren();
   await loadOptions(true);
   const sel = forcedChild || S.recChild || (kids[0] && kids[0].id) || '';
