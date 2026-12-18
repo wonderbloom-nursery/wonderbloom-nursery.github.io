@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v179 · 2026-12-18';
+const WB_BUILD = 'v180 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -1941,7 +1941,7 @@ function childCard(c, prog, phoneOf) {
 function wireChildActions() {
   document.querySelectorAll('[data-open]').forEach(el => el.onclick = ev => {
     if (ev.target.closest('button') && !ev.target.closest('button[data-open]')) return;
-    if (S.profile.role === 'employee') { S.empChild = el.dataset.open; S.recChild = el.dataset.open; }
+    if (S.profile.role === 'employee') { S.empChild = el.dataset.open; S.recChild = el.dataset.open; S.openChild = el.dataset.open; }
     else { S.tab = 'children'; S.page = null; S.openChild = el.dataset.open; }
     renderApp();
   });
@@ -1959,7 +1959,7 @@ function wireChildActions() {
     b.disabled = false;
     if (done) renderApp();
   });
-  document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { S.editingChild = b.dataset.edit; viewChildren(); });
+  document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { S.openChild = b.dataset.edit; S.editId = b.dataset.edit; S.page = 'childEdit'; viewChildren(); });
   document.querySelectorAll('[data-pay]').forEach(b => b.onclick = async () => {
     if (b.dataset.status === 'paid') {
       const kid = (S.kidsCache || []).find(k => k.id === b.dataset.pay) || {};

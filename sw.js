@@ -1,5 +1,5 @@
 /* Wonder Bloom service worker — app shell cache + clean update path (v104) */
-const VERSION = 'v179';
+const VERSION = 'v180';
 const SHELL = 'wb-shell-' + VERSION;
 const ASSETS = [
   '/', '/index.html', '/styles.css?v=179', '/app.js?v=179', '/supabase.js?v=89', '/i18n.js?v=179',
