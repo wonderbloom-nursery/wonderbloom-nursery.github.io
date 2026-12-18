@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v189 · 2026-12-18';
+const WB_BUILD = 'v190 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -712,6 +712,7 @@ function renderApp() {
     // each employee tab must open its own screen: الحضور / الأطفال / التسجيل
     if (S.tab === 'records' && S.empChild) return viewRecords(S.empChild, true);
     if (S.tab === 'attendance') return viewAttendance();
+    if (S.tab === 'settings') return viewSettings();
     return viewChildren();
   }
   if (S.tab === 'home' && p.role === 'owner') { prefetchReports(); return viewHome(); }
@@ -2937,7 +2938,7 @@ function swHtml(kind, key, on, locked) {
   return `<button type="button" class="sw${on ? ' on' : ''}${locked ? ' locked' : ''}" data-sw="${kind}:${key}"${locked ? ' data-locked="1" aria-disabled="true"' : ''} role="switch" aria-checked="${on ? 'true' : 'false'}" aria-label="${esc(key)}">${locked ? '<span class="sw-lock">' + navIcon('lock', '#fff', 12) + '</span>' : ''}<span class="sw-k"></span></button>`;
 }
 async function viewSettings() {
-  if (!S.profile || S.profile.role !== 'owner') {
+  if (!S.profile || (S.profile.role !== 'owner' && S.profile.role !== 'employee')) {
     toast(L2('الشاشة دي لصاحب الحضانة بس', 'This screen is for the owner only'));
     S.page = null;
     S.tab = (S.profile && S.profile.role === 'employee') ? 'attendance' : 'mychild';
