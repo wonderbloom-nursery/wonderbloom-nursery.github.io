@@ -151,7 +151,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v217 · 2026-12-18';
+const WB_BUILD = 'v218 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -173,7 +173,7 @@ const payLocked = c => {
 };
 const arNum = n => (window.WB && window.WB.lang() === 'en') ? String(n) : Number(n).toLocaleString('ar-EG');
 const fmtFull = d => d ? new Date(d + 'T00:00:00').toLocaleDateString((window.WB && window.WB.lang() === 'en') ? 'en-GB' : 'ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : '—';
-function toast(m) { clearBusyAll(); const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2600); }
+function toast(m) { clearBusyAll(); const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2600); setTimeout(clearBusyAll, 0); }
 // v217 · a toast belongs to the screen that raised it — never let it survive a screen change
 function hideToast() { const t = document.getElementById('toast'); if (!t) return; t.classList.remove('show'); t.textContent = ''; }
 const OPT_LABEL_MAX = 40;
