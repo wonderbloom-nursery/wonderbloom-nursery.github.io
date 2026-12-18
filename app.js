@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v186 · 2026-12-18';
+const WB_BUILD = 'v187 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -3137,8 +3137,10 @@ function paintRepShell(type, from, to) {
     S.repType = _nt;
     const rc = document.getElementById('repChild');
     if (rc) S.repChild = rc.value;
-    if (_nt === 'daily' && _nt !== type) { S.repFrom = today(); S.repTo = today(); }
-    else { S.repFrom = (f && f.value) || from; S.repTo = (t && t.value) || to; }
+    if (_nt === 'daily') {
+      const fv = (f && f.value) || from, tv = (t && t.value) || to;
+      if (fv !== tv) { S.repFrom = today(); S.repTo = today(); } else { S.repFrom = fv; S.repTo = tv; }
+    } else { S.repFrom = (f && f.value) || from; S.repTo = (t && t.value) || to; }
     viewReports();
   };
 }
