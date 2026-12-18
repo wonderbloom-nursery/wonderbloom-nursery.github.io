@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v182 · 2026-12-18';
+const WB_BUILD = 'v183 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -3458,44 +3458,18 @@ async function viewMyChild() {
 document.addEventListener('DOMContentLoaded', () => {});
 boot();
 
-/* ---------- v89: PWA app feel ---------- */
+/* ---------- browser only: no install, no service worker ---------- */
 (function () {
-  // reload once when an updated worker takes control (never on first install)
   try {
-    var hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (!hadController) { hadController = true; return; }
-      if (sessionStorage.getItem('wbReloaded') === '1') return;
-      sessionStorage.setItem('wbReloaded', '1');
-      location.reload();
-    });
-    setTimeout(function(){ sessionStorage.removeItem('wbReloaded'); }, 8000);
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function (rs) {
+        rs.forEach(function (r) { try { if (r.update) r.update(); } catch (e) {} });
+      }).catch(function () {});
+    }
+    if (window.caches && caches.keys) {
+      caches.keys().then(function (ks) {
+        ks.forEach(function (k) { try { caches.delete(k); } catch (e) {} });
+      }).catch(function () {});
+    }
   } catch (e) {}
-
-  // small, dismissible install hint (Android Chrome)
-  var deferred = null;
-  window.addEventListener('beforeinstallprompt', function (e) {
-    e.preventDefault(); deferred = e;
-    try { if (localStorage.getItem('wbInstallDismissed') === '1') return; } catch (_) {}
-    if (window.matchMedia('(display-mode: standalone)').matches) return;
-    if (window.innerWidth >= 700) return;
-    var el = document.createElement('div');
-    el.className = 'installhint show'; el.id = 'wbInstallHint';
-    el.innerHTML = '<img src="logo.jpg" alt=""><div class="t">ثبّت التطبيق على موبايلك<small>يفتح على طول من غير متصفح</small></div>' +
-                   '<button type="button" id="wbInstallGo">تثبيت</button>' +
-                   '<button type="button" class="x" id="wbInstallX" aria-label="إغلاق">✕</button>';
-    document.body.appendChild(el);
-    el.querySelector('#wbInstallGo').onclick = async function () {
-      el.remove();
-      try { deferred.prompt(); await deferred.userChoice; } catch (_) {}
-      deferred = null;
-    };
-    el.querySelector('#wbInstallX').onclick = function () {
-      el.remove();
-      try { localStorage.setItem('wbInstallDismissed', '1'); } catch (_) {}
-    };
-  });
-  window.addEventListener('appinstalled', function () {
-    var el = document.getElementById('wbInstallHint'); if (el) el.remove();
-  });
 })();
