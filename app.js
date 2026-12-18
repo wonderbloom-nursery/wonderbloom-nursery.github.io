@@ -64,6 +64,7 @@ function pushCardHtml() {
         <div class="meta" id="pushMeta">فعّل الإشعارات عشان يوصلك تنبيه أول ما يتم تسجيل متابعة يوم طفلك.</div>
       </div>
       <button type="button" class="small" id="pushBtn" data-nowork>تفعيل الإشعارات</button>
+      <button type="button" class="small ghost" id="pushClose" data-nowork aria-label="إغلاق" title="إغلاق">✕</button>
     </div>
   </div>`;
 }
@@ -73,7 +74,17 @@ async function initPushCard() {
   const meta = document.getElementById('pushMeta');
   const title = document.getElementById('pushTitle');
   if (!card || !btn) return;
+  // v211: the banner can be closed for the session. Inside Settings it always shows,
+  // so the state stays discoverable after it has been dismissed elsewhere.
+  const inSettings = !!(card.closest && card.closest('#setPushSlot'));
+  const closeBtn = document.getElementById('pushClose');
+  if (closeBtn) closeBtn.style.display = inSettings ? 'none' : '';
+  if (!inSettings && sessionStorage.getItem('wb_push_closed') === '1') { card.style.display = 'none'; return; }
   card.style.display = '';
+  if (closeBtn && !inSettings) closeBtn.onclick = () => {
+    try { sessionStorage.setItem('wb_push_closed', '1'); } catch (e) {}
+    card.style.display = 'none';
+  };
   let on = false;
   try { const reg = await navigator.serviceWorker.getRegistration(); const s = reg ? await reg.pushManager.getSubscription() : null; on = !!s; } catch (e) {}
   const perm = (typeof Notification !== 'undefined') ? Notification.permission : 'default';
@@ -140,7 +151,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v210 · 2026-12-18';
+const WB_BUILD = 'v211 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -357,6 +368,8 @@ function renderLogin(msg = '') {
         if (btn) setBusy(btn, false);
         return;
       }
+      // v211: a fresh sign-in brings the notifications banner back, even if it was closed earlier
+      try { sessionStorage.removeItem('wb_push_closed'); } catch (e) {}
     } catch (e) {
       errEl.textContent = 'تعذر الاتصال، جرب تاني';
       if (btn) setBusy(btn, false);
@@ -438,6 +451,7 @@ window.logout = () => {
   try { document.body.classList.remove('theme-girls', 'theme-boys', 'is-parent'); } catch (e) {}
   try { if (window.WB && window.WB.apply) window.WB.apply(); } catch (e) {}
   try { unbindPush(); } catch (e) {}
+  try { sessionStorage.removeItem('wb_push_closed'); } catch (e) {}
   S.profile = null; S.greeted = false; S.q = ''; S.page = null; S.openChild = null; S.editingChild = null;
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   S.navInit = false; S.tab = 'home';
