@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v192 · 2026-12-18';
+const WB_BUILD = 'v193 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -3410,7 +3410,7 @@ async function viewMyChild() {
       const short = note.length > 90 ? note.slice(0, 90).trim() + '…' : note;
       return `<div class="recnotes"><div class="rnhead">${navIcon('chat', 'var(--chip-ink,#c6461e)', 13)}<span>${L2('ملاحظات اليوم', "Today's notes")}</span></div><span class="nt-short">${esc(short)}</span><span class="nt-full" hidden>${esc(note)}</span>${note.length > 90 ? ` <button type="button" class="linkmore" data-notes="${r.id}">${L2('اقرأ الكل', 'Read all')}</button>` : ''}</div>`;
     };
-    const dlBtn = r => `<button type="button" class="dlbtn" data-ppdf="${r.id}" data-pchild="${c.id}" aria-label="${L2('تحميل تقرير الحالة اليومية PDF', 'Download the daily report PDF')}">${navIcon('file', '#fff', 14)}<span>${L2('تحميل التقرير', 'Download report')}</span><b>PDF</b></button>`;
+    const dlBtn = r => (!r || !r.id) ? '' : `<button type="button" class="dlbtn" data-ppdf="${r.id}" data-pchild="${c.id}" aria-label="${L2('تحميل تقرير الحالة اليومية PDF', 'Download the daily report PDF')}">${navIcon('file', '#fff', 14)}<span>${L2('تحميل التقرير', 'Download report')}</span><b>PDF</b></button>`;
     html += `<div class="pinfo">
       <div class="pi-hero">${avatarHtml(c)}<div style="min-width:0">
         <div class="ph-n">${esc(c.full_name)} <span class="badge id">${esc(c.child_code || '—')}</span></div>
