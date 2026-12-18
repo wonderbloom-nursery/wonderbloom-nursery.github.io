@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v196 · 2026-12-18';
+const WB_BUILD = 'v197 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -742,6 +742,12 @@ function friendlyDbError(e) {
   if (m.indexOf('children_national_id_key') >= 0 || (m.indexOf('duplicate key') >= 0 && m.indexOf('national_id') >= 0)) {
     return L2('الرقم القومي ده مسجل لطفل تاني — كل طفل لازم رقم قومي مختلف', 'This national ID already belongs to another child — each child needs a different one');
   }
+  if (/already registered|already been registered|user already exists/i.test(m)) {
+    return L2('البريد الإلكتروني ده مسجل بالفعل — استخدم بريد تاني أو عدّل الحساب الموجود', 'That email is already registered — use another email or edit the existing account');
+  }
+  if (/Invalid login credentials/i.test(m)) return L2('بيانات الدخول غير صحيحة', 'Wrong email or password');
+  if (/Password should be at least/i.test(m)) return L2('كلمة المرور قصيرة', 'Password too short');
+  if (/Unable to validate email|invalid format/i.test(m)) return L2('البريد الإلكتروني مش صح', 'Email is not valid');
   return m;
 }
 function optSelect(field, id, cur) {
