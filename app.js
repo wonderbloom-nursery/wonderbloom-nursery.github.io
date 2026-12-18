@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v206 · 2026-12-18';
+const WB_BUILD = 'v207 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -1622,18 +1622,18 @@ function childEditView(c) {
       });
       if (Object.keys(patch).length) {
         const { error } = await sb.from('children').update(patch).eq('id', c.id);
-        if (error) { el.textContent = err(error); return; }
+        if (error) { el.textContent = friendlyDbError(error); return; }
       }
       if (file && c.photo_path && c.photo_path !== row.photo_path) await prunePhoto(c.photo_path);
       if (String(Number(feeVal || 0)) !== String(Number(c.monthly_fee || 0))) {
         const { error: fErr } = await sb.from('child_fee').upsert({ child_id: c.id, monthly_fee: Number(feeVal || 0) }, { onConflict: 'child_id' });
-        if (fErr) { el.textContent = err(fErr); return; }
+        if (fErr) { el.textContent = friendlyDbError(fErr); return; }
       }
       await autoLinkGuardians({ ...c, ...row });
       S.page = null; S.openChild = c.id;
       toast('تم حفظ التعديلات');
       viewChildren();
-    } catch (e) { el.textContent = err(e); }
+    } catch (e) { el.textContent = friendlyDbError(e); }
   };
 }
 function recFormHtml(c, cur) {
@@ -1775,7 +1775,7 @@ async function childFileView(c, progress) {
     if (btn) setBusy(btn, true);
     const { error } = await sb.from('daily_records').upsert(row, { onConflict: 'child_id,record_date' });
     if (btn) setBusy(btn, false);
-    if (error) { el.textContent = err(error); return; }
+    if (error) { el.textContent = friendlyDbError(error); return; }
     S.todayRecs = S.todayRecs || {};
     S.todayRecs[c.id] = Object.assign({}, S.todayRecs[c.id] || {}, row);
     S.recOpenChild = null;
