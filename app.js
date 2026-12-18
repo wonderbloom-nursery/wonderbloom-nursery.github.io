@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v185 · 2026-12-18';
+const WB_BUILD = 'v186 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -3137,8 +3137,8 @@ function paintRepShell(type, from, to) {
     S.repType = _nt;
     const rc = document.getElementById('repChild');
     if (rc) S.repChild = rc.value;
-    S.repFrom = (f && f.value) || from;
-    S.repTo = (t && t.value) || to;
+    if (_nt === 'daily' && _nt !== type) { S.repFrom = today(); S.repTo = today(); }
+    else { S.repFrom = (f && f.value) || from; S.repTo = (t && t.value) || to; }
     viewReports();
   };
 }
@@ -3178,9 +3178,9 @@ function prefetchReports() {
 async function viewReports() {
   clearBusyAll();
   if (S.profile.role !== 'owner') return;
-  const from = S.repFrom || firstOfMonth();
-  const to = S.repTo || lastOfMonth();
   const type = S.repType || 'employee';
+  const from = S.repFrom || (type === 'daily' ? today() : firstOfMonth());
+  const to = S.repTo || (type === 'daily' ? today() : lastOfMonth());
   const _t0 = performance.now();
   const _seq = ++_repSeq;
   const _skelT = setTimeout(() => { if (_seq === _repSeq) paintRepShell(type, from, to); }, 150);
@@ -3275,7 +3275,8 @@ async function viewReports() {
     const expected = kids.reduce((a, k) => a + Number(k.monthly_fee || 0), 0);
     const paidKids = kids.filter(k => k.payment_status === 'paid');
     const un = kids.filter(k => k.payment_status !== 'paid');
-    const collected = paidKids.reduce((a, k) => a + Number(k.paid_amount != null ? k.paid_amount : (k.monthly_fee || 0)), 0);
+    const { data: _ledRows } = await sb.from('payment_ledger').select('amount,paid_at').gte('paid_at', from).lte('paid_at', to);
+    const collected = (_ledRows || []).reduce((a, r) => a + Number(r.amount || 0), 0);
     const outstanding = un.reduce((a, k) => a + Number(k.monthly_fee || 0), 0);
     body = `<div class="card"><h3 style="margin:0 0 8px">${L2('تقرير مالي','Financial report')} · ${fmt(from)} — ${fmt(to)}</h3>
       <div class="kidgrid">
