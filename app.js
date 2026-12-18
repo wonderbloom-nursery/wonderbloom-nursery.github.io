@@ -151,7 +151,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v212 · 2026-12-18';
+const WB_BUILD = 'v213 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -1197,7 +1197,8 @@ async function viewHome() {
   clearBusyAll();
   if (S.profile.role !== 'owner') return;
   const kids = await loadChildren();
-  const { data: tRecs } = await sb.from('daily_records').select('child_id,attendance,attendance_locked_at').eq('record_date', today());
+  // v213: the dashboard tile counts records that carry content, so the query has to fetch those columns
+  const { data: tRecs } = await sb.from('daily_records').select('child_id,attendance,attendance_locked_at,academic_status,health_status,food,sleep,progress,notes').eq('record_date', today());
   const att = {}; (tRecs || []).forEach(r => { att[r.child_id] = r.attendance; });
   S.todayRecs = S.todayRecs || {};
   (tRecs || []).forEach(r => { S.todayRecs[r.child_id] = r; });
