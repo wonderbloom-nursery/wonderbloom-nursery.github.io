@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v193 · 2026-12-18';
+const WB_BUILD = 'v194 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -1136,7 +1136,7 @@ async function viewHome() {
   const due = unpaid.reduce((a, c) => a + Number(c.monthly_fee || 0), 0);
   const paidKids = kids.filter(k => k.payment_status === 'paid');
   const paidSum = paidKids.reduce((a, c) => a + Number(c.monthly_fee || 0), 0);
-  const recordsToday = (tRecs || []).length;
+  const recordsToday = (tRecs || []).filter(r => ['academic_status','health_status','food','sleep','progress','notes'].some(k => r[k] !== null && r[k] !== undefined && String(r[k]).trim() !== '')).length;
   const WEEK = 7 * 24 * 3600 * 1000;
   const needMsg = unpaid.filter(c => {
     if (!c.reminder_sent_at) return true;
@@ -1866,6 +1866,25 @@ function attBarHtml(childId) {
 
 async function saveAttendance(childId, val) {
   const now = new Date().toISOString();
+  // reverting a mark must undo it, not record an absence: drop an attendance-only row,
+  // and only clear the mark when the row holds a real daily record
+  if (val === 'absent') {
+    const { data: cur } = await sb.from('daily_records').select('*').eq('child_id', childId).eq('record_date', today()).maybeSingle();
+    if (!cur) { invalidateCache(); return true; }
+    const hasContent = ['academic_status','health_status','food','sleep','progress','notes','note_academic','note_health','note_food','note_sleep']
+      .some(k => cur[k] !== null && cur[k] !== undefined && String(cur[k]).trim() !== '');
+    const q = hasContent
+      ? sb.from('daily_records').update({ attendance: null, attendance_locked_at: null, attendance_locked_by: null }).eq('id', cur.id)
+      : sb.from('daily_records').delete().eq('id', cur.id);
+    const { error: e2 } = await q;
+    if (e2) { toast(friendlyDbError(e2)); return false; }
+    invalidateCache();
+    S.todayRecs = S.todayRecs || {};
+    if (hasContent) S.todayRecs[childId] = Object.assign({}, S.todayRecs[childId] || {}, { attendance: null, attendance_locked_at: null });
+    else delete S.todayRecs[childId];
+    toast(L2('رجع غائب', 'Back to absent'));
+    return true;
+  }
   const row = { child_id: childId, record_date: today(), attendance: val };
   if (val === 'present') {
     row.attendance_locked_at = now;
