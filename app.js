@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v183 · 2026-12-18';
+const WB_BUILD = 'v184 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -1151,7 +1151,7 @@ async function viewHome() {
     return '<span class="badge">' + L2('لسه', 'Not yet') + '</span>';
   };
   const rows = kids.slice(0, 5);
-  const goKids = msg => { S.tab = 'children'; S.page = null; S.openChild = null; renderApp(); if (msg) toast(msg); };
+  const goKids = msg => { S.tab = 'children'; S.page = null; S.openChild = null; S.childFilter = null; S.q = ''; renderApp(); if (msg) toast(msg); };
   document.getElementById('view').innerHTML = `
     <div class="hhome">
       ${pushCardHtml()}
