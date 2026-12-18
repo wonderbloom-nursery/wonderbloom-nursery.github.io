@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v180 · 2026-12-18';
+const WB_BUILD = 'v181 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -1824,6 +1824,7 @@ async function childFileView(c, progress) {
 function wireRecordsPdfWa() {
   document.querySelectorAll('[data-pdf]').forEach(b => b.onclick = () => sendPdf(b.dataset.child, b.dataset.pdf));
   document.querySelectorAll('[data-wa]').forEach(b => b.onclick = () => sendWhatsApp(b.dataset.child, b.dataset.wa));
+  wireChildActions();
 }
 async function sendPdf(childId, recId) {
   const kids = await loadChildren();
