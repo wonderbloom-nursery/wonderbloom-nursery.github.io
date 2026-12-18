@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v201 · 2026-12-18';
+const WB_BUILD = 'v202 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -2596,7 +2596,7 @@ async function viewUnpaid() {
   const total = un.reduce((s, c) => s + Number(c.monthly_fee || 0), 0);
   document.getElementById('view').innerHTML = `
     <div class="card">
-      <h2>${L2('اللي مدفعوش','Unpaid')} (${un.length})</h2>
+      <h2>${L2('اللي مدفعوش','Unpaid')} (${arNum(un.length)})</h2>
       <p class="hint" style="margin:6px 0 0">${L2('إجمالي المتأخرات', 'Total outstanding')}: ${arNum(total)} ${L2('ج.م', 'EGP')} · ${L2('اضغط على الكارت تشوف باقي بيانات الطفل.', 'Tap a card to see the rest of the child record.')}</p>
       ${un.length ? `<div class="row" style="margin-top:10px"><button type="button" id="waAll">${L2('رسالة للكل', 'Message everyone')}</button></div>
       <p class="hint" style="margin:8px 0 0">${L2('ضغطة واحدة تنسخ الرسالة وتفتح واتساب مرة واحدة — مش رسالة لكل أسرة على حدة.', 'One press copies the message and opens WhatsApp once, not one message per family.')}</p>` : ''}
@@ -2724,7 +2724,7 @@ async function viewRevenue() {
     </div>
     <div class="card">
       ${badRange ? `<p class="err" style="margin:0 0 8px">الفترة غلط: تاريخ البداية بعد تاريخ النهاية — اختار الفترة من جديد.</p>` : ''}
-      <h3 style="margin:0 0 8px">الإجمالي: ${arNum(total)} ج.م · عدد الدفعات: ${rows.length}</h3>
+      <h3 style="margin:0 0 8px">الإجمالي: ${arNum(total)} ج.م · عدد الدفعات: ${arNum(rows.length)}</h3>
       <table><tr><th>الطفل</th><th>الكود</th><th>المبلغ</th><th>تاريخ السداد</th></tr>
       ${rows.map(c => `<tr><td>${esc(c.full_name)}</td><td>${esc(c.child_code || '—')}</td><td>${arNum(Number(c.paid_amount || 0))} ج.م</td><td>${fmt(c.paid_at)}</td></tr>`).join('') || '<tr><td colspan="4">مفيش مدفوعات في الفترة دي</td></tr>'}
       </table>
@@ -2732,7 +2732,7 @@ async function viewRevenue() {
     ${monthKeys.length > 1 ? `<div class="card">
       <h3 style="margin:0 0 8px">${L2('الإيراد بالشهر', 'Revenue by month')}</h3>
       <table><tr><th>${L2('الشهر', 'Month')}</th><th>${L2('الإجمالي', 'Total')}</th><th>${L2('عدد الأطفال', 'Children')}</th></tr>
-      ${monthKeys.map(k => `<tr><td>${monthLabel(k)}</td><td>${arNum(byMonth[k].total)} ${L2('ج.م', 'EGP')}</td><td>${byMonth[k].n}</td></tr>`).join('')}
+      ${monthKeys.map(k => `<tr><td>${monthLabel(k)}</td><td>${arNum(byMonth[k].total)} ${L2('ج.م', 'EGP')}</td><td>${arNum(byMonth[k].n)}</td></tr>`).join('')}
       </table>
     </div>` : ''}
     ${yearCardHtml(ledger)}`;
