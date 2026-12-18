@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v199 · 2026-12-18';
+const WB_BUILD = 'v200 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -3442,7 +3442,8 @@ async function viewMyChild() {
     const { data: recs } = await sb.from('daily_records').select('*').eq('child_id', c.id).order('record_date', { ascending: false }).limit(30);
     const prog = (recs || []).map(r => r.progress).filter(v => v != null).reverse();
     const rs = recs || [];
-    const todayRec = rs.find(r => r.record_date === today()) || { attendance: 'absent' };
+    // v200: no record for today is not an absence — show it as not marked yet
+    const todayRec = rs.find(r => r.record_date === today()) || null;
     const older = rs.filter(r => r.record_date !== today());
     const readyNow = isTodayCairo(c.pickup_ready_at);
     const attLabel = r => isEN() ? (ATT_EN[r.attendance] || '—') : (ATT_AR[r.attendance] || '—');
@@ -3465,7 +3466,7 @@ async function viewMyChild() {
       </div></div>
       <div class="pgrid">
         <div class="pcard pc1"><div class="pt"><span class="pl">${L2('الفصل', 'Class')}</span>${kTile('class', '#fff', '#B7791F', 30, 10, 16)}</div><div class="pv">${esc(c.classroom || '—')}</div></div>
-        <div class="pcard pc2"><div class="pt"><span class="pl">${L2('حضور النهارده', 'Today')}</span>${kTile('check', '#fff', '#1E7A52', 30, 10, 16)}</div><div class="pv">${todayRec ? attLabel(todayRec) : L2('لسه متملوش', 'Not yet')}</div>${readyNow ? `<div class="pnote">${L2('جاهز للاستلام ✓', 'Ready for pickup ✓')}</div>` : ''}</div>
+        <div class="pcard pc2"><div class="pt"><span class="pl">${L2('حضور النهارده', 'Today')}</span>${kTile('check', '#fff', '#1E7A52', 30, 10, 16)}</div><div class="pv">${todayRec ? attLabel(todayRec) : L2('لسه متسجلش', 'Not marked')}</div>${readyNow ? `<div class="pnote">${L2('جاهز للاستلام ✓', 'Ready for pickup ✓')}</div>` : ''}</div>
         <div class="pcard pc3"><div class="pt"><span class="pl">${L2('حالة الدفع', 'Payment')}</span>${kTile('card', '#fff', '#2F6FED', 30, 10, 16)}</div><div class="pv">${c.payment_status === 'paid' ? L2('مدفوع', 'Paid') : L2('غير مدفوع', 'Unpaid')}</div><div class="pnote">${esc(c.monthly_fee || 0)} ${L2('ج.م / شهر', 'EGP / month')}</div></div>
         <div class="pcard pc4"><div class="pt"><span class="pl">${L2('التجديد الجاي', 'Next renewal')}</span>${kTile('clock', '#fff', '#6D5BD0', 30, 10, 16)}</div><div class="pv">${fmt(c.payment_due_date)}</div></div>
       </div>
