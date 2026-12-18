@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v195 · 2026-12-18';
+const WB_BUILD = 'v196 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -3345,6 +3345,9 @@ async function viewReports() {
         ${rows.map(r => `<tr><td class="meta">${fmt(r.record_date)}</td><td>${esc(ATT_AR[r.attendance] || '—')}</td><td>${esc(r.academic_status || '—')}</td><td>${esc(r.health_status || '—')}</td><td>${esc(r.food || '—')}</td><td>${esc(r.sleep || '—')}</td></tr>`).join('') || `<tr><td colspan="6">${L2('مفيش سجلات في الفترة دي','No records in this period')}</td></tr>`}
         </table></div>`;
     }
+  }
+  if (S.repFrom && S.repTo && S.repFrom > S.repTo) {
+    body = `<div class="card"><p class="err" style="margin:0">الفترة غلط: تاريخ البداية بعد تاريخ النهاية — اختار الفترة من جديد.</p></div>` + body;
   }
   document.getElementById('view').innerHTML = repShellHtml(type, from, to, kids, body, acctNames);
   try { window.__repOpenMs = Math.round(performance.now() - _t0); } catch (e) {}
