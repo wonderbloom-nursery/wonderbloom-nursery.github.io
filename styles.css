@@ -1026,3 +1026,7 @@ html[data-theme="dark"] .attbtn.revert{background:#2a1a1c;border-color:#6b3d42;c
 .recnote1{margin-top:6px;font-size:13px;line-height:1.7;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .recnote1 .rnl{color:var(--muted);font-weight:700}
 html[dir="ltr"] .recnote1{text-align:left}
+
+/* v214 · live counter under the daily-record note (500-character cap) */
+.hint.notecap{margin:6px 0 0;font-variant-numeric:tabular-nums}
+.hint.notecap.over{color:#c62828;font-weight:600}

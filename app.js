@@ -151,7 +151,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v213 · 2026-12-18';
+const WB_BUILD = 'v214 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -385,7 +385,7 @@ function renderLogin(msg = '') {
       document.getElementById('setupBox').innerHTML = `
         <hr style="border:none;border-top:1px solid var(--line);margin:18px 0">
         <h3>أول تشغيل: إنشاء حساب صاحب الحضانة</h3>
-        <form id="ownerForm">
+        <form id="ownerForm" novalidate>
           <label>الاسم</label><input id="oName" required>
           <label>${L2('البريد الإلكتروني', 'Email')}</label><input id="oEmail" type="email" required>
           <label>كلمة المرور</label><input id="oPass" type="password" minlength="6" required>
@@ -398,6 +398,9 @@ function renderLogin(msg = '') {
         const email = document.getElementById('oEmail').value.trim();
         const password = document.getElementById('oPass').value;
         const name = document.getElementById('oName').value.trim();
+        if (!name) { el.textContent = 'اكتب الاسم'; return; }
+        if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { el.textContent = 'اكتب بريد إلكتروني صح'; return; }
+        if (!password || password.length < 6) { el.textContent = 'كلمة المرور ٦ حروف على الأقل'; return; }
         const { error: e1 } = await sb.auth.signUp({ email, password });
         if (e1) { el.textContent = err(e1); return; }
         const { error: e2 } = await sb.rpc('claim_owner', { p_full_name: name, p_phone: null });
@@ -415,7 +418,7 @@ function renderChangePass() {
     <img class="logo-big" src="logo.jpg" width="130" height="130" decoding="async" alt="Wonder Bloom Nursery">
     <h2 style="text-align:center">تغيير كلمة المرور</h2>
     <p class="hint" style="text-align:center">دي أول مرة تدخل بحسابك. حدّد كلمة مرور جديدة قبل ما تكمل.</p>
-    <form id="chgForm">
+    <form id="chgForm" novalidate>
       <label>كلمة المرور الجديدة (6 أحرف على الأقل)</label>
       <input type="password" id="np1" minlength="6" required autocomplete="new-password">
       <label>تأكيد كلمة المرور</label>
@@ -428,6 +431,8 @@ function renderChangePass() {
     ev.preventDefault();
     const el = document.getElementById('chgErr'); el.textContent = '';
     const p1 = document.getElementById('np1').value, p2 = document.getElementById('np2').value;
+    if (!p1 || p1.length < 6) { el.textContent = 'كلمة المرور ٦ حروف على الأقل'; return; }
+    if (!p2) { el.textContent = 'أكد كلمة المرور'; return; }
     if (p1 !== p2) { el.textContent = L2('كلمتا المرور غير متطابقتين', 'The two passwords do not match'); return; }
     const { error } = await sb.auth.updateUser({ password: p1 });
     if (error) { el.textContent = friendlyDbError(error); return; }
@@ -1660,10 +1665,24 @@ function childEditView(c) {
     } catch (e) { el.textContent = friendlyDbError(e); }
   };
 }
+// v214 · 500-character cap on the daily-record note, with a live counter
+function wireNoteCap(taId, countId) {
+  const ta = document.getElementById(taId), box = document.getElementById(countId);
+  if (!ta || !box) return;
+  const CAP = 500;
+  const upd = () => {
+    const n = ta.value.length;
+    const over = n >= CAP;
+    box.textContent = arNum(n) + ' / ' + arNum(CAP) + (over ? ' · ' + L2('وصلت للحد الأقصى ٥٠٠ حرف', '500-character limit reached') : '');
+    box.classList.toggle('over', over);
+  };
+  ta.addEventListener('input', upd);
+  upd();
+}
 function recFormHtml(c, cur) {
   const c0 = cur || {};
   return `<div class="attstandalone"><div class="attlabel">${L2('حضور النهاردة', "Today's attendance")}</div>${attBarHtml(c.id, c0.attendance || '', false)}<div class="hint">${L2('الحضور بيتسجل لوحده من غير سجل الحالة.', 'Attendance is recorded on its own, without the status record.')}</div></div>
-  <form id="frForm" style="margin-top:10px">
+  <form id="frForm" novalidate style="margin-top:10px">
     <div class="grid">
       <div><label>الحالة الدراسية</label>${optSelect('academic', 'frAca', c0.academic_status)}<input class="fnote" id="frAcaNote" maxlength="60" placeholder="${L2('ملاحظة قصيرة (اختياري)', 'Short note (optional)')}" value="${esc(c0.note_academic || '')}"></div>
       <div><label>الحالة الصحية</label>${optSelect('health', 'frHea', c0.health_status)}<input class="fnote" id="frHeaNote" maxlength="60" placeholder="${L2('ملاحظة قصيرة (اختياري)', 'Short note (optional)')}" value="${esc(c0.note_health || '')}"></div>
@@ -1674,13 +1693,16 @@ function recFormHtml(c, cur) {
         ${[1,2,3,4,5].map(n => `<option value="${n}" ${Number(c0.progress) === n ? 'selected' : ''}>${n}</option>`).join('')}
       </select></div>
     </div>
-    <label>ملاحظات (اختياري)</label><textarea id="frNote">${esc(c0.notes || '')}</textarea>
+    <label>ملاحظات (اختياري)</label><textarea id="frNote" maxlength="500">${esc(c0.notes || '')}</textarea>
+    <p class="hint notecap" id="frNoteCount"></p>
     <div class="row" style="margin-top:12px"><button type="submit" id="frSave">حفظ سجل اليوم</button></div>
     <p class="err" id="frErr"></p>
   </form>`;
 }
 async function childFileView(c, progress) {
   clearBusyAll();
+  // v214 · the file used to stay blank (header + nav only) until every query came back
+  paintSkeleton();
   await loadOptions(true);
   const isOwner = S.profile.role === 'owner';
   const parents = S.parents || [];
@@ -1775,11 +1797,15 @@ async function childFileView(c, progress) {
     toast(L2('تم إرسال إشعار لولي الأمر', 'Parent notified'));
   };
   const frForm = document.getElementById('frForm');
+  wireNoteCap('frNote', 'frNoteCount');
   if (frForm) frForm.onsubmit = async ev => {
     ev.preventDefault();
     const el = document.getElementById('frErr'); el.textContent = '';
-    const need = ['frAca', 'frHea', 'frFoo', 'frSle', 'frProg'];
-    if (need.some(id => !document.getElementById(id).value)) { el.textContent = 'لازم تختار كل الحقول قبل الحفظ'; return; }
+    const need = [['frAca', 'الحالة الدراسية'], ['frHea', 'الحالة الصحية'], ['frFoo', 'الطعام'], ['frSle', 'النوم'], ['frProg', 'تقييم التقدم']];
+    const miss = need.find(([id]) => !(((document.getElementById(id) || {}).value) || ''));
+    if (miss) { el.textContent = 'لازم تختار ' + miss[1] + ' قبل الحفظ'; const f = document.getElementById(miss[0]); if (f) f.focus(); return; }
+    const noteEl = document.getElementById('frNote');
+    if (noteEl && noteEl.value.trim().length > 500) { el.textContent = 'الملاحظات أطول من ٥٠٠ حرف — قصّرها الأول قبل الحفظ'; noteEl.focus(); return; }
     const row = {
       child_id: c.id, record_date: today(),
       academic_status: document.getElementById('frAca').value.trim() || null,
@@ -2369,7 +2395,7 @@ async function viewRecords(forcedChild, fromEmployee) {
         ${fromEmployee ? '' : `<div><label>الطفل</label><select id="recChild">${kids.map(k => `<option value="${k.id}" ${k.id === sel ? 'selected' : ''}>${esc(k.full_name)}</option>`).join('')}</select></div>`}
         <div><label>التاريخ</label><input type="text" value="${fmt(today())}" disabled style="background:var(--bg1);color:var(--ink)"></div>
       </div>
-      <form id="recForm" style="margin-top:10px">
+      <form id="recForm" novalidate style="margin-top:10px">
         <div class="grid">
           <div><label>الحضور</label><select id="rAtt" required>
             <option value="" selected>— اختر —</option>
@@ -2385,7 +2411,8 @@ async function viewRecords(forcedChild, fromEmployee) {
           </select></div>
         </div>
         ${todays ? '<p class="hint">فيه سجل محفوظ للنهارده — الحفظ هيستبدله.</p>' : ''}
-        <label>ملاحظات (اختياري)</label><textarea id="rNote">${esc(cur.notes || '')}</textarea>
+        <label>ملاحظات (اختياري)</label><textarea id="rNote" maxlength="500">${esc(cur.notes || '')}</textarea>
+        <p class="hint notecap" id="rNoteCount"></p>
         <div class="row" style="margin-top:12px"><button type="submit">حفظ سجل اليوم</button></div>
         <p class="err" id="rErr"></p>
       </form>
@@ -2411,12 +2438,21 @@ async function viewRecords(forcedChild, fromEmployee) {
   if (backEl) backEl.onclick = () => { S.empChild = null; renderApp(); };
   const selEl = document.getElementById('recChild');
   if (selEl) selEl.onchange = () => { S.recChild = selEl.value; viewRecords(); };
+  wireNoteCap('rNote', 'rNoteCount');
   document.getElementById('recForm').onsubmit = async ev => {
     ev.preventDefault();
     if (!sel) { document.getElementById('rErr').textContent = 'أضف طفلاً أولاً'; return; }
-    const need = ['rAtt', 'rAca', 'rHea', 'rFoo', 'rSle', 'rProg'];
-    if (need.some(id => !document.getElementById(id).value)) {
-      document.getElementById('rErr').textContent = 'لازم تختار كل الحقول قبل الحفظ';
+    const need = [['rAtt', 'الحضور'], ['rAca', 'الحالة الدراسية'], ['rHea', 'الحالة الصحية'], ['rFoo', 'الطعام'], ['rSle', 'النوم'], ['rProg', 'تقييم التقدم']];
+    const miss = need.find(([id]) => !(((document.getElementById(id) || {}).value) || ''));
+    if (miss) {
+      document.getElementById('rErr').textContent = 'لازم تختار ' + miss[1] + ' قبل الحفظ';
+      const f = document.getElementById(miss[0]); if (f) f.focus();
+      return;
+    }
+    const noteEl = document.getElementById('rNote');
+    if (noteEl && noteEl.value.trim().length > 500) {
+      document.getElementById('rErr').textContent = 'الملاحظات أطول من ٥٠٠ حرف — قصّرها الأول قبل الحفظ';
+      noteEl.focus();
       return;
     }
     const row = {
@@ -2543,7 +2579,7 @@ async function viewOptions() {
         ${rows}
         ${orphans.length ? `<div class="orphanbox"><div class="hint">${L2('حالات موجودة في سجلات قديمة بس مش في القائمة:', 'Cases that appear in old records but are not in the list:')}</div>
           <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px">${orphans.map(l => `<span class="badge">${esc(l)} <button class="small ghost" data-adopt="${f}" data-labeltxt="${esc(l)}">${L2('ضيفها للقائمة', 'Add to list')}</button></span>`).join('')}</div></div>` : ''}
-        <form data-add-opt="${f}" class="row" style="gap:8px;margin-top:12px">
+        <form data-add-opt="${f}" class="row" novalidate style="gap:8px;margin-top:12px">
           <input name="label" placeholder="${L2('حالة جديدة بكلامك', 'New case in your own words')}" required maxlength="40" style="flex:1;min-width:180px">
           <input name="label_en" placeholder="${L2('الاسم بالإنجليزي (اختياري)', 'English name (optional)')}" maxlength="40" style="flex:1;min-width:160px">
           <button type="submit" class="small">${L2('إضافة', 'Add')}</button>
@@ -2601,7 +2637,7 @@ async function viewOptions() {
     ev.preventDefault();
     const field = fm.dataset.addOpt;
     const label = fm.querySelector('input[name=label]').value.trim();
-    if (!label) return;
+    if (!label) return toast(L2('اكتب اسم الحالة الأول', 'Type the case name first'));
     if (S.options.some(o => o.field === field && o.label === label)) return toast(L2('الحالة دي موجودة بالفعل', 'That case already exists'));
     const enEl = fm.querySelector('input[name=label_en]');
     const labelEn = ((enEl && enEl.value) || '').trim();
@@ -2841,7 +2877,7 @@ async function viewAccounts() {
   const editAcc = S.editingAcc ? list.find(p => p.id === S.editingAcc) : null;
   const editAccForm = editAcc ? `<div class="card">
       <h2>${L2('تعديل حساب','Edit account')} ${esc(editAcc.full_name)}</h2>
-      <form id="editAcc">
+      <form id="editAcc" novalidate>
         <div class="grid">
           <div><label>الاسم</label><input id="eaName" value="${esc(editAcc.full_name)}" required></div>
           <div><label>الهاتف</label><input id="eaPhone" value="${esc(editAcc.phone || '')}"></div>
@@ -2957,6 +2993,7 @@ async function viewAccounts() {
         national_id: (document.getElementById('eaNid').value || '').trim() || null,
         birth_date: document.getElementById('eaBirth').value || null
       };
+      if (!row.full_name) { document.getElementById('eaErr').textContent = 'اكتب الاسم'; return; }
       const { error } = await sb.from('profiles').update(row).eq('id', editAcc.id);
       if (error) { document.getElementById('eaErr').textContent = err(error); return; }
       S.editingAcc = null; S.accQ = ''; toast('تم حفظ التعديلات'); viewAccounts();
