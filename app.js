@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v197 · 2026-12-18';
+const WB_BUILD = 'v198 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -2844,11 +2844,11 @@ async function viewAccounts() {
       auth: { persistSession: false, autoRefreshToken: false, storageKey: 'tmp-' + Date.now() }
     });
     const { data: su, error: e1 } = await tmp.auth.signUp({ email, password });
-    if (e1) { el.textContent = err(e1); return; }
+    if (e1) { el.textContent = friendlyDbError(e1); return; }
     const uid = su.user && su.user.id;
     if (!uid) { el.textContent = 'تعذر إنشاء الحساب'; return; }
     const { error: e2 } = await sb.from('profiles').insert({ id: uid, role, full_name, email, phone, national_id, birth_date, created_by: S.profile.id });
-    if (e2) { el.textContent = err(e2); return; }
+    if (e2) { el.textContent = friendlyDbError(e2); return; }
     toast('تم إنشاء الحساب'); viewAccounts();
   };
   const accClear = document.getElementById('accClear');
