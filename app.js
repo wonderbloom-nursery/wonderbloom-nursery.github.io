@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v204 · 2026-12-18';
+const WB_BUILD = 'v205 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -2776,6 +2776,8 @@ async function viewRevenue() {
     ${yearCardHtml(ledger)}`;
   const ry = document.getElementById('revYear'); if (ry) ry.onchange = () => { S.revYear = Number(ry.value); viewRevenue(); };
   document.getElementById('revGo').onclick = () => {
+    const _b = document.getElementById('revGo');
+    if (_b) { setBusy(_b, true); _b.textContent = L2('بنجهّز…', 'Loading…'); }
     S.revFrom = document.getElementById('revFrom').value;
     S.revTo = document.getElementById('revTo').value;
     viewRevenue();
@@ -3225,6 +3227,7 @@ function paintRepShell(type, from, to) {
   wireRepAcct();
   const go = document.getElementById('repGo');
   if (go) go.onclick = () => {
+    setBusy(go, true); go.textContent = L2('بنجهّز التقرير…', 'Loading…');
     const ty = document.getElementById('repType');
     const _nt = (ty && ty.value) || type;
     if (_nt !== type) S.repAcct = '';
@@ -3434,6 +3437,8 @@ async function viewReports() {
   const rc = document.getElementById('repChild');
   if (rc) rc.onchange = () => { S.repChild = rc.value; viewReports(); };
   document.getElementById('repGo').onclick = () => {
+    const _gb = document.getElementById('repGo');
+    if (_gb) { setBusy(_gb, true); _gb.textContent = L2('بنجهّز التقرير…', 'Loading…'); }
     const _nt2 = document.getElementById('repType').value;
     if (_nt2 !== type) S.repAcct = '';
     S.repType = _nt2;
