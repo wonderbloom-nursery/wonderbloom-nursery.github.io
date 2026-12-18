@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v184 · 2026-12-18';
+const WB_BUILD = 'v185 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -2646,6 +2646,7 @@ async function viewRevenue() {
   // RPC runs once per session instead of on every visit to the screen
   const from = S.revFrom || firstOfMonth();
   const to = S.revTo || today();
+  const badRange = !!from && !!to && from > to;
   if (!S.revRolled) { S.revRolled = true; sb.rpc('rollover_payments').then(() => {}, () => {}); }
   const [kids, led] = await Promise.all([
     loadChildren(),
@@ -2678,6 +2679,7 @@ async function viewRevenue() {
       <p class="hint">الإيراد محسوب من كل دفعة شهرية اتسجلت في الفترة دي (تاريخ السداد)، وبيفضل محفوظ حتى لو الطفل اتمسح.</p>
     </div>
     <div class="card">
+      ${badRange ? `<p class="err" style="margin:0 0 8px">الفترة غلط: تاريخ البداية بعد تاريخ النهاية — اختار الفترة من جديد.</p>` : ''}
       <h3 style="margin:0 0 8px">الإجمالي: ${total} ج.م · عدد الدفعات: ${rows.length}</h3>
       <table><tr><th>الطفل</th><th>الكود</th><th>المبلغ</th><th>تاريخ السداد</th></tr>
       ${rows.map(c => `<tr><td>${esc(c.full_name)}</td><td>${esc(c.child_code || '—')}</td><td>${esc(c.paid_amount)} ج.م</td><td>${fmt(c.paid_at)}</td></tr>`).join('') || '<tr><td colspan="4">مفيش مدفوعات في الفترة دي</td></tr>'}
