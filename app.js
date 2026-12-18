@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v205 · 2026-12-18';
+const WB_BUILD = 'v206 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -1726,6 +1726,7 @@ async function childFileView(c, progress) {
           </div>
         </div>
         <div class="meta">دراسي: ${esc(r.academic_status || '—')} · صحي: ${esc(r.health_status || '—')} · أكل: ${esc(r.food || '—')} · نوم: ${esc(r.sleep || '—')}</div>
+        ${r.notes ? `<div class="recnote1" title="${esc(String(r.notes))}"><span class="rnl">${L2('ملاحظات', 'Notes')}:</span> ${esc(String(r.notes).length > 160 ? String(r.notes).slice(0, 160).trim() + '…' : String(r.notes))}</div>` : ''}
       </div>`).join('') || '<p class="hint">لا سجلات بعد.</p>'}
     </div>`;
 

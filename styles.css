@@ -1022,3 +1022,7 @@ html[data-theme="dark"] .attbtn.revert{background:#2a1a1c;border-color:#6b3d42;c
   #wbSide .side-user{background:var(--bg1,#fdf7f4);border-radius:16px;padding:10px 12px}
   #wbSide .side-build{font-size:10.5px;color:#b6a9a1;text-align:center}
 }
+
+.recnote1{margin-top:6px;font-size:13px;line-height:1.7;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.recnote1 .rnl{color:var(--muted);font-weight:700}
+html[dir="ltr"] .recnote1{text-align:left}
