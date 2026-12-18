@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v194 · 2026-12-18';
+const WB_BUILD = 'v195 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -3292,6 +3292,7 @@ async function viewReports() {
     const rows = _pre || [];
     const att = { present: 0, late: 0, absent: 0, excused: 0 };
     rows.forEach(r => { if (att[r.attendance] != null) att[r.attendance]++; });
+    const contentRows = rows.filter(r => ['academic_status','health_status','food','sleep','progress','notes'].some(k => r[k] !== null && r[k] !== undefined && String(r[k]).trim() !== ''));
     const recorded = {}; rows.forEach(r => { recorded[r.child_id] = 1; });
     const missing = kids.filter(k => !recorded[k.id]);
     body = `<div class="card"><h3 style="margin:0 0 8px">${L2('تقرير يوم','Daily report')} · ${fmt(day)}</h3>
@@ -3300,7 +3301,7 @@ async function viewReports() {
         <div><span>${L2('متأخر','Late')}</span><b>${arNum(att.late)}</b></div>
         <div><span>${L2('غائب','Absent')}</span><b>${arNum(att.absent)}</b></div>
         <div><span>${L2('بإذن','Excused')}</span><b>${arNum(att.excused)}</b></div>
-        <div><span>${L2('سجلات اليوم','Records today')}</span><b>${arNum(rows.length)}</b></div>
+        <div><span>${L2('سجلات اليوم','Records today')}</span><b>${arNum(contentRows.length)}</b></div>
         <div><span>${L2('من غير سجل','No record')}</span><b>${arNum(missing.length)}</b></div>
       </div>
       ${missing.length ? `<p class="meta" style="margin-top:10px">${L2('أطفال من غير سجل','Children with no record')}: ${missing.map(k => esc(k.full_name)).join(' · ')}</p>` : ''}
