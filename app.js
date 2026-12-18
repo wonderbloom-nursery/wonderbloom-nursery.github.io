@@ -151,7 +151,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v215 · 2026-12-18';
+const WB_BUILD = 'v216 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -223,7 +223,10 @@ document.addEventListener('click', ev => {
 }, true);
 document.addEventListener('submit', ev => {
   const b = ev.target.querySelector && ev.target.querySelector('button[type=submit]');
-  if (b) setTimeout(() => setBusy(b, true), 0);
+  if (!b) return;
+  // v216 · an incomplete form is rejected by the app's own validation, so the button must stay usable
+  if (ev.target.checkValidity && !ev.target.checkValidity()) return;
+  setTimeout(() => setBusy(b, true), 0);
 }, true);
 
 // ---------- boot ----------
@@ -1806,7 +1809,7 @@ async function childFileView(c, progress) {
     const miss = need.find(([id]) => !(((document.getElementById(id) || {}).value) || ''));
     if (miss) { el.textContent = 'لازم تختار ' + miss[1] + ' قبل الحفظ'; const f = document.getElementById(miss[0]); if (f) f.focus(); return; }
     const noteEl = document.getElementById('frNote');
-    if (noteEl && noteEl.value.trim().length > 500) { el.textContent = 'الملاحظات أطول من ٥٠٠ حرف — قصّرها الأول قبل الحفظ'; noteEl.focus(); return; }
+    if (noteEl && noteEl.value.trim().length > 500) { el.textContent = 'الملاحظات أطول من ٥٠٠ حرف — قصّرها الأول قبل الحفظ'; noteEl.focus(); setTimeout(clearBusyAll, 0); return; }
     const row = {
       child_id: c.id, record_date: today(),
       academic_status: document.getElementById('frAca').value.trim() || null,
@@ -2455,6 +2458,7 @@ async function viewRecords(forcedChild, fromEmployee) {
     if (noteEl && noteEl.value.trim().length > 500) {
       document.getElementById('rErr').textContent = 'الملاحظات أطول من ٥٠٠ حرف — قصّرها الأول قبل الحفظ';
       noteEl.focus();
+      setTimeout(clearBusyAll, 0);
       return;
     }
     const row = {
