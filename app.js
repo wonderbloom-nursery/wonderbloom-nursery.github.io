@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v208 · 2026-12-18';
+const WB_BUILD = 'v209 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -306,16 +306,24 @@ function renderLogin(msg = '') {
       return normPhone((data && data.value) || '');
     } catch (e) { return ''; }
   };
-  const openAdminWa = async kind => {
-    const ph = await adminPhone();
-    if (!ph || ph.length < 8) {
-      toast(L2('لسه مفيش رقم إدارة متسجل — كلّم الحضانة على رقمها المعتاد', 'No admin number is set yet — please use the nursery usual number'));
-      return;
-    }
+  // open the tab inside the click itself: a window.open that happens after an await is dropped,
+  // which is what used to leave the parent staring at a blank tab
+  const openAdminWa = kind => {
     const txt = kind === 'reset'
       ? L2('السلام عليكم، عايز أعيد تعيين كلمة المرور بتاعتي على نظام وندر بلوم. اسمي: ', 'Hello, I would like to reset my password on the Wonder Bloom system. My name: ')
       : L2('السلام عليكم، محتاج أكلّم الإدارة بخصوص نظام وندر بلوم.', 'Hello, I would like to contact the administration about the Wonder Bloom system.');
-    window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(txt), '_blank');
+    let w = null;
+    try { w = window.open('', '_blank'); } catch (e) {}
+    adminPhone().then(ph => {
+      if (!ph || ph.length < 8) {
+        if (w) { try { w.close(); } catch (e) {} }
+        toast(L2('لسه مفيش رقم إدارة متسجل — كلّم الحضانة على رقمها المعتاد', 'No admin number is set yet — please use the nursery usual number'));
+        return;
+      }
+      const url = 'https://wa.me/' + ph + '?text=' + encodeURIComponent(txt);
+      if (w) { try { w.location.href = url; return; } catch (e) {} }
+      window.open(url, '_blank');
+    }).catch(() => { if (w) { try { w.close(); } catch (e) {} } });
   };
   const lgf = document.getElementById('lgForgot');
   if (lgf) lgf.onclick = () => openAdminWa('reset');
