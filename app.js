@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v191 · 2026-12-18';
+const WB_BUILD = 'v192 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -2705,7 +2705,7 @@ async function viewRevenue() {
 
 function demoGuardMsg(e) {
   const m = String((e && (e.message || e.details || e.hint)) || '');
-  if (m.indexOf('demo account') >= 0) return L2('الحساب اللي داخل بيه حساب تجريبي، والإجراء ده مقفول على حسابات الديمو', 'This is a demo account and that action is locked for demo accounts');
+  if (m.indexOf('demo account') >= 0) return L2('الإجراء ده مش متاح على الحساب الحالي', 'This action is not available on the current account');
   if (m.indexOf('not allowed') >= 0) return L2('مش مسموح بالإجراء ده', 'Not allowed');
   return friendlyDbError(e);
 }
