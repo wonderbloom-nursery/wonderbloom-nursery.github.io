@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v207 · 2026-12-18';
+const WB_BUILD = 'v208 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -3383,10 +3383,10 @@ async function viewReports() {
       <div class="kidgrid">
         <div><span>${L2('المتوقع','Expected')}</span><b>${arNum(expected)} ${L2('ج.م','EGP')}</b></div>
         <div><span>${L2('المحصّل','Collected')}</span><b>${arNum(collected)} ${L2('ج.م','EGP')}</b></div>
-        <div><span>${L2('المتأخر','Outstanding')}</span><b>${arNum(outstanding)} ${L2('ج.م','EGP')}</b></div>
-        <div><span>${L2('مدفوع / غير مدفوع','Paid / unpaid')}</span><b>${arNum(paidKids.length)} / ${arNum(un.length)}</b></div>
+        <div><span>${L2('متأخرات حالية','Current outstanding')}</span><b>${arNum(outstanding)} ${L2('ج.م','EGP')}</b></div>
+        <div><span>${L2('مدفوع / غير مدفوع (الحالة الحالية)','Paid / unpaid (current)')}</span><b>${arNum(paidKids.length)} / ${arNum(un.length)}</b></div>
       </div>
-      <table style="margin-top:10px"><tr><th>${L2('الطفل','Child')}</th><th>${L2('الاشتراك','Fee')}</th><th>${L2('الحالة','Status')}</th><th>${L2('المدفوع','Paid')}</th><th>${L2('تاريخ الدفع','Paid on')}</th></tr>
+      <table style="margin-top:10px"><tr><th>${L2('الطفل','Child')}</th><th>${L2('الاشتراك','Fee')}</th><th>${L2('الحالة الحالية','Current status')}</th><th>${L2('المدفوع','Paid')}</th><th>${L2('تاريخ الدفع','Paid on')}</th></tr>
       ${kids.map(k => `<tr><td>${esc(k.full_name)}</td><td>${arNum(Number(k.monthly_fee || 0))}</td>
         <td>${k.payment_status === 'paid' ? L2('مدفوع','Paid') : L2('غير مدفوع','Unpaid')}</td>
         <td>${k.paid_amount != null ? arNum(Number(k.paid_amount)) : '—'}</td>
