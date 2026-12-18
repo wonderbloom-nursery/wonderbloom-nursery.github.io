@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v188 · 2026-12-18';
+const WB_BUILD = 'v189 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -2754,7 +2754,7 @@ async function viewAccounts() {
     <div class="card">
       <h2>${L2('إنشاء حساب موظف','Create a staff account')}</h2>
       <p class="hint">الحساب هنا للموظفين بس. حسابات أولياء الأمور بتتعمل من جوه ملف الطفل.</p>
-      <form id="accForm">
+      <form id="accForm" novalidate>
         <div class="grid">
           <div><label>الاسم</label><input id="aName" required></div>
           <div><label>${L2('البريد الإلكتروني', 'Email')}</label><input id="aEmail" type="email" required></div>
@@ -2802,6 +2802,11 @@ async function viewAccounts() {
     const phone = document.getElementById('aPhone').value.trim() || null;
     const national_id = (document.getElementById('aNid').value || '').trim() || null;
     const birth_date = document.getElementById('aBirth').value || null;
+    if (!full_name) { el.textContent = 'اكتب اسم الموظف'; return; }
+    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { el.textContent = 'اكتب بريد إلكتروني صح'; return; }
+    if (!password || password.length < 6) { el.textContent = 'كلمة المرور ٦ حروف على الأقل'; return; }
+    if (national_id && !/^[0-9]{14}$/.test(national_id)) { el.textContent = 'الرقم القومي لازم ١٤ رقم بالظبط'; return; }
+    if (phone && !/^[0-9]{8,15}$/.test(String(phone).replace(/[^\d]/g, ''))) { el.textContent = 'التليفون أرقام بس (٨ لـ ١٥ رقم)'; return; }
     const tmp = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false, storageKey: 'tmp-' + Date.now() }
     });
