@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v202 · 2026-12-18';
+const WB_BUILD = 'v203 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -467,9 +467,9 @@ function askPassword(title) {
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(24,28,45,.5);display:flex;align-items:center;justify-content:center;z-index:120;padding:16px';
     ov.innerHTML = `<div class="card" style="max-width:380px;width:100%;margin:0">
       <h3>${esc(title)}</h3>
-      <p class="hint">${L2('الحذف مالوش رجعة. اكتب كلمة المرور بتاعتك للتأكيد.', 'Deleting cannot be undone. Enter your password to confirm.')}</p>
+      <p class="hint">${L2('السجلات كلها بتفضل محفوظة وتقدر ترجّعه في أي وقت. اكتب كلمة المرور بتاعتك للتأكيد.', 'All records are kept and you can restore it at any time. Enter your password to confirm.')}</p>
       <input type="password" id="pwConfirm" autocomplete="current-password">
-      <div class="row" style="margin-top:12px"><button type="button" id="pwOk" class="danger">${L2('تأكيد الحذف', 'Confirm delete')}</button><button type="button" class="ghost" id="pwNo">${L2('إلغاء', 'Cancel')}</button></div></div>`;
+      <div class="row" style="margin-top:12px"><button type="button" id="pwOk" class="danger">${L2('تأكيد الأرشفة', 'Confirm archive')}</button><button type="button" class="ghost" id="pwNo">${L2('إلغاء', 'Cancel')}</button></div></div>`;
     document.body.appendChild(ov);
     const inp = ov.querySelector('#pwConfirm'); inp.focus();
     const done = v => { ov.remove(); if (!v) clearBusyAll(); resolve(v); };
@@ -912,12 +912,56 @@ async function loadChildrenRaw() {
     isOwner ? sb.from('child_payment').select('*') : Promise.resolve({ data: [] })
   ]);
   if (kidsRes.error) { toast(friendlyDbError(kidsRes.error)); return []; }
-  const kids = kidsRes.data || [];
+  const kids = (kidsRes.data || []).filter(k => k.active !== false);
   if (isOwner && kids.length) {
     mergeFinance(kids, (feeRes && feeRes.data) || [], (payRes && payRes.data) || []);
     S.kidsCache = kids;
   }
   return kids;
+}
+async function loadArchivedChildren() {
+  return cached('childrenArchived', async () => {
+    const isOwner = !!(S.profile && S.profile.role === 'owner');
+    const { data, error } = await sb.from('children').select('*').eq('active', false).order('full_name');
+    if (error) return [];
+    const kids = data || [];
+    if (isOwner && kids.length) {
+      const [feeRes, payRes] = await Promise.all([sb.from('child_fee').select('*'), sb.from('child_payment').select('*')]);
+      mergeFinance(kids, (feeRes && feeRes.data) || [], (payRes && payRes.data) || []);
+    }
+    return kids;
+  });
+}
+async function viewChildArchive() {
+  clearBusyAll();
+  const kids = await loadArchivedChildren();
+  const q = String(S.archiveQ || '').trim().toLowerCase();
+  const shown = !q ? kids : kids.filter(k => [k.full_name, k.child_code].map(x => String(x || '').toLowerCase()).some(x => x.includes(q)));
+  document.getElementById('view').innerHTML = `
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <h2 style="margin:0">${L2('الأرشيف', 'Archive')} (${arNum(shown.length)})</h2>
+        <button type="button" class="small ghost" id="archBack">${L2('رجوع للأطفال', 'Back to children')}</button>
+      </div>
+      <p class="hint">${L2('الأطفال اللي في الأرشيف مش بيظهروا في أي قايمة ولا في أي حساب، وكل سجلاتهم محفوظة. تقدر ترجّعهم للحضانة في أي وقت.', 'Archived children appear in no list and in no count, and all their records are kept. You can bring them back at any time.')}</p>
+      <div class="searchbar"><input id="archSearch" placeholder="${L2('ابحث بالاسم أو الكود', 'Search by name or code')}" value="${esc(S.archiveQ || '')}"></div>
+    </div>
+    <div class="grid">${shown.map(c => `<div class="card">
+        <div class="row" style="justify-content:space-between;align-items:center"><b>${esc(c.full_name)}</b><span class="badge id">${esc(c.child_code || '')}</span></div>
+        <div class="meta" style="margin:6px 0">${esc(c.classroom || '—')}${c.payment_status === 'paid' ? ' · ' + L2('مدفوع', 'Paid') : ''}</div>
+        <button type="button" class="small" data-restore="${c.id}">${L2('رجوع للحضانة', 'Restore')}</button>
+      </div>`).join('') || '<div class="card">' + L2('الأرشيف فاضي.', 'The archive is empty.') + '</div>'}</div>`;
+  document.getElementById('archBack').onclick = () => { S.childArchive = false; S.archiveQ = ''; viewChildren(); };
+  const si = document.getElementById('archSearch');
+  if (si) si.oninput = () => { S.archiveQ = si.value; viewChildArchive(); };
+  document.querySelectorAll('[data-restore]').forEach(b => b.onclick = async () => {
+    setBusy(b, true);
+    const { error } = await sb.from('children').update({ active: true }).eq('id', b.dataset.restore);
+    if (error) { toast(friendlyDbError(error)); setBusy(b, false); return; }
+    invalidateCache();
+    toast(L2('رجع للحضانة', 'Restored'));
+    viewChildArchive();
+  });
 }
 function mergeFinance(kids, fees, pays) {
   const fm = {}, pm = {};
@@ -1309,8 +1353,11 @@ async function viewChildren() {
       <div class="searchbar">
         <input id="childSearch" placeholder="${L2('ابحث بالكود أو الاسم أو الرقم القومي أو تليفون ولي الأمر','Search by ID, name, national ID or guardian phone')}" value="${esc(S.q || '')}">
       </div>
+      ${isOwnerRole ? `<div class="row" style="margin-top:8px"><button type="button" class="small ghost" id="openArchive">${L2('الأرشيف', 'Archive')}</button></div>` : ''}
     </div>
     <div class="grid" id="kidsGrid">${shown.map(c => childCard(c, progress[c.id] || [], phoneOf)).join('') || '<div class="card">' + L2('لا يوجد أطفال مطابقون.', 'No matching children.') + '</div>'}</div>`;
+  const oa = document.getElementById('openArchive');
+  if (oa) oa.onclick = () => { S.childArchive = true; S.archiveQ = ''; viewChildArchive(); };
   const cf = document.getElementById('clearFilter');
   if (cf) cf.onclick = () => { S.childFilter = null; viewChildren(); };
   const searchEl = document.getElementById('childSearch');
@@ -1647,7 +1694,7 @@ async function childFileView(c, progress) {
       <div class="row" style="margin-top:14px;flex-wrap:wrap">
         ${isOwner ? `<button class="small ghost" data-edit="${c.id}">تعديل البيانات</button>` : ''}
         ${isOwner ? `${c.payment_status === 'paid' ? `<span class="badge ok">🔒 ${L2('مدفوع — الحالة مقفولة', 'Paid — status locked')}</span>` : `<button class="small ghost" data-pay="${c.id}" data-status="paid">تسجيل كمُدفوع</button>`}
-        <button class="small danger" data-del="${c.id}">${L2('حذف','Delete')}</button>` : ''}
+        <button class="small danger" data-del="${c.id}">${L2('أرشفة','Archive')}</button>` : ''}
         <span id="pickupSlot">${isTodayCairo(c.pickup_ready_at)
           ? `<span class="badge ok">${L2('جاهز للاستلام ✓', 'Ready for pickup ✓')}</span>`
           : `<button class="small" id="pickupBtn">${L2('جاهز للاستلام', 'Ready for pickup')}</button>`}</span>
@@ -1754,22 +1801,12 @@ async function childFileView(c, progress) {
     toast('تم تحديث حالة الدفع'); S.bellTs = 0; refreshBell(); viewChildren();
   });
   document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
-    const pw = await askPassword(T('حذف الطفل وكل سجلاته؟'));
+    const pw = await askPassword(T('أرشفة الطفل؟'));
     if (!pw) return;
-    const { error } = await sb.rpc('admin_delete_child', { p_child: b.dataset.del, p_password: pw });
-    if (error) {
-      const msg = String((error && (error.message || error.details)) || '');
-      if (msg.indexOf('سجلات دفع') >= 0 || msg.indexOf('payment') >= 0) {
-        if (window.confirm(L2('الطفل ده عليه سجلات دفع، فمينفعش يتمسح عشان الفلوس متضيعش.\nتحب نأرشفه بدل الحذف؟ هيتشال من القوايم وكل بياناته المالية بتفضل.', 'This child has payment records, so it cannot be deleted — money records must never disappear.\nArchive it instead? It leaves the lists and all its money records stay.'))) {
-          const a = await sb.rpc('admin_archive_child', { p_child: b.dataset.del, p_password: pw });
-          if (a.error) { toast(err(a.error)); return; }
-          S.openChild = null; toast(L2('تمت الأرشفة', 'Archived')); viewChildren(); return;
-        }
-        return;
-      }
-      toast(friendlyDbError(error)); return;
-    }
-    S.openChild = null; toast('تم الحذف'); viewChildren();
+    const a = await sb.rpc('admin_archive_child', { p_child: b.dataset.del, p_password: pw });
+    if (a.error) { toast(err(a.error)); return; }
+    invalidateCache();
+    S.openChild = null; toast(L2('تمت الأرشفة — السجلات محفوظة وتقدر ترجّعه من الأرشيف', 'Archived — records kept, and you can restore it from the archive')); viewChildren();
   });
   wireRecordsPdfWa();
 
@@ -1963,7 +2000,7 @@ function childCard(c, prog, phoneOf) {
     ? `<div class="kidacts">
          <button type="button" class="small ghost" data-edit="${c.id}">${L2('تعديل','Edit')}</button>
          <button type="button" class="small" data-pay="${c.id}" data-status="${paidNow ? 'unpaid' : 'paid'}">${paidNow ? L2('تسجيل كغير مدفوع','Mark unpaid') : L2('تسجيل كمُدفوع','Mark paid')}</button>
-         <button type="button" class="small danger" data-del="${c.id}">${L2('حذف', 'Delete')}</button>
+         <button type="button" class="small danger" data-del="${c.id}">${L2('أرشفة', 'Archive')}</button>
        </div>`
     : `<div class="kidacts"><button type="button" class="small ghost" data-open="${c.id}">${L2('فتح الملف','Open file')}</button></div>`;
   const actsWithAtt = attRow + acts;
@@ -2014,9 +2051,9 @@ function wireChildActions() {
     toast('تم تحديث حالة الدفع'); S.bellTs = 0; refreshBell(); viewChildren();
   });
   document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
-    const pw = await askPassword(T('حذف الطفل وكل سجلاته؟'));
+    const pw = await askPassword(T('أرشفة الطفل؟'));
     if (!pw) return;
-    const { error } = await sb.rpc('admin_delete_child', { p_child: b.dataset.del, p_password: pw });
+    const { error } = await sb.rpc('admin_archive_child', { p_child: b.dataset.del, p_password: pw });
     if (error) {
       const msg = String((error && (error.message || error.details)) || '');
       if (msg.indexOf('سجلات دفع') >= 0 || msg.indexOf('payment') >= 0) {
@@ -2029,7 +2066,8 @@ function wireChildActions() {
       }
       toast(friendlyDbError(error)); return;
     }
-    toast('تم الحذف'); viewChildren();
+    invalidateCache();
+    toast(L2('تمت الأرشفة — السجلات محفوظة وتقدر ترجّعه من الأرشيف', 'Archived — records kept, and you can restore it from the archive')); viewChildren();
   });
 }
 
@@ -3422,7 +3460,7 @@ function applyParentTheme(kids) {
 async function viewMyChild() {
   clearBusyAll();
   const me = S.session.user.id;
-  const { data: kids, error } = await sb.from('children').select('*').or(`guardian1_id.eq.${me},guardian2_id.eq.${me}`);
+  const { data: kids, error } = await sb.from('children').select('*').or(`guardian1_id.eq.${me},guardian2_id.eq.${me}`).neq('active', false);
   if (error) { document.getElementById('view').innerHTML = `<div class="card"><p class="err">${esc(err(error))}</p></div>`; return; }
   const list = kids || [];
   applyParentTheme(list);
