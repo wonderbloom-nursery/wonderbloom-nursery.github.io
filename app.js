@@ -140,7 +140,7 @@ const T = s => (window.WB ? window.WB.tr(s) : s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTodayCairo = ts => { if (!ts) return false; try { return new Date(ts).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === today(); } catch (e) { return false; } };
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const WB_BUILD = 'v203 · 2026-12-18';
+const WB_BUILD = 'v204 · 2026-12-18';
 try { window.WB_BUILD = WB_BUILD; } catch (e) {}
 function paintBuild() {
   let el = document.getElementById('wbBuild');
@@ -407,9 +407,9 @@ function renderChangePass() {
     ev.preventDefault();
     const el = document.getElementById('chgErr'); el.textContent = '';
     const p1 = document.getElementById('np1').value, p2 = document.getElementById('np2').value;
-    if (p1 !== p2) { el.textContent = 'كلمتا المرور غير متطابقتين'; return; }
+    if (p1 !== p2) { el.textContent = L2('كلمتا المرور غير متطابقتين', 'The two passwords do not match'); return; }
     const { error } = await sb.auth.updateUser({ password: p1 });
-    if (error) { el.textContent = err(error); return; }
+    if (error) { el.textContent = friendlyDbError(error); return; }
     const { error: e2 } = await sb.rpc('clear_must_change_password');
     if (e2) { el.textContent = err(e2); return; }
     S.profile.must_change_password = false;
